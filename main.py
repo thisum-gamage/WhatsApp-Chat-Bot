@@ -33,7 +33,25 @@ async def receive_message(request: Request):
     try:
         message = data["entry"][0]["changes"][0]["value"]["messages"][0]
         sender = message["from"]
-        text = message["text"]["body"]
+        msg_type = message["type"]
+
+        if msg_type == "text":
+            text = message["text"]["body"]
+            print("Sender:", sender, "| Text:", text)
+            send_whatsapp_buttons(sender)
+
+        elif msg_type == "interactive":
+            button_id = message["interactive"]["button_reply"]["id"]
+            button_title = message["interactive"]["button_reply"]["title"]
+            print("Sender:", sender, "| Clicked:", button_id, button_title)
+
+            if button_id == "btn_prices":
+                send_whatsapp_message(sender, "Our packages from 1000. 😊")
+            elif button_id == "btn_location":
+                send_whatsapp_message(sender, "We are in galle! 📍")
+            elif button_id == "btn_help":
+                send_whatsapp_message(sender, "Our agent will contact you soon. 💬")
+
 
         print("Sender:", sender)
         print("Message:", text)
