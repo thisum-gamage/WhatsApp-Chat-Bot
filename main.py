@@ -38,7 +38,7 @@ async def receive_message(request: Request):
         print("Sender:", sender)
         print("Message:", text)
 
-        reply = f"You send: {text}"
+        reply = f"You sent: {text}"
         send_whatsapp_message(sender, reply)
 
     except (KeyError, IndexError):
@@ -48,16 +48,22 @@ async def receive_message(request: Request):
 
 
 def send_whatsapp_message(to_number: str, message_text: str):
+
     url = f"https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages"
+
     headers = {
         "Authorization": f"Bearer {WHATSAPP_TOKEN}",
         "Content-Type": "application/json",
     }
+
     payload = {
         "messaging_product": "whatsapp",
         "to": to_number,
         "type": "text",
         "text": {"body": message_text},
     }
+
     response = requests.post(url, headers=headers, json=payload)
     print("Reply Status:", response.status_code, response.json())
+
+    
