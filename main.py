@@ -26,6 +26,8 @@ If a user asks something you don't know, tell them our agent will contact them s
 Reply in the same language the customer uses (Sinhala, Singlish, or English).
 """
 
+user_chats = {}
+
 
 @app.get("/webhook")
 async def verify_webhook(request: Request):
@@ -52,10 +54,19 @@ async def receive_message(request: Request):
             text = message["text"]["body"]
             print("Sender:", sender, "| Text:", text)
 
-            if text.strip().lower() in ["hi", "hello", "hey", "menu", "start"]:
+            cmd = text.strip().lower()
+
+            if cmd in ["hi", "hello", "hey", "menu", "start"]:
                 send_whatsapp_buttons(sender)
+
+            elif cmd in ["reset", "clear"]:
+                user_chats.pop(sender, None)
+                send_whatsapp_message(
+                    sender, "Chat memory cleared! How can I help you? 😊"
+                )
+
             else:
-                ai_reply = get_ai_reply(text)
+                ai_reply = get_ai_reply(sender, text)
                 send_whatsapp_message(sender, ai_reply)
 
         elif msg_type == "interactive":
@@ -137,16 +148,18 @@ def send_whatsapp_buttons(to_number: str):
     print("Button Status:", response.status_code, response.json())
 
 
-def get_ai_reply(user_message: str) -> str:
+def get_ai_reply(sender: str, user_message: str) -> str:
 
     try:
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=user_message,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
-            ),
-        )
+        if sender not in user_chats:
+            user_chats[sender] = client.chats.create(
+                model="gemini-2.5-flash",
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_INSTRUCTION,
+                ),
+            )
+
+        response = user_chats[sender].send_message(user_message)
         return response.text
 
     except Exception as e:
