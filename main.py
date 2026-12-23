@@ -66,4 +66,41 @@ def send_whatsapp_message(to_number: str, message_text: str):
     response = requests.post(url, headers=headers, json=payload)
     print("Reply Status:", response.status_code, response.json())
 
-    
+
+def send_whatsapp_button(to_number: str):
+
+    url = f"https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages"
+
+    headers = {
+        "Authorization": f"Bearer {WHATSAPP_TOKEN}",
+        "Content-Type": "application/json",
+    }
+
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to_number,
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {"text": "Welcome to Sineth Business"},
+            "action": {
+                "buttons": [
+                    {
+                        "type": "reply",
+                        "reply": {"id": "btn_prices", "title": "Prices 💰"},
+                    },
+                    {
+                        "type": "reply",
+                        "reply": {"id": "btn_location", "title": "Location 📍"},
+                    },
+                    {
+                        "type": "reply",
+                        "reply": {"id": "btn_help", "title": "Talk to Us 💬"},
+                    },
+                ]
+            },
+        },
+    }
+
+    response = requests.post(url, headers=headers, json=payload)
+    print("Button Status:", response.status_code, response.json())
