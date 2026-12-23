@@ -47,17 +47,12 @@ async def receive_message(request: Request):
 
             if button_id == "btn_prices":
                 send_whatsapp_message(sender, "Our packages from 1000. 😊")
+
             elif button_id == "btn_location":
                 send_whatsapp_message(sender, "We are in galle! 📍")
+
             elif button_id == "btn_help":
                 send_whatsapp_message(sender, "Our agent will contact you soon. 💬")
-
-
-        print("Sender:", sender)
-        print("Message:", text)
-
-        reply = f"You sent: {text}"
-        send_whatsapp_message(sender, reply)
 
     except (KeyError, IndexError):
         pass
@@ -85,7 +80,7 @@ def send_whatsapp_message(to_number: str, message_text: str):
     print("Reply Status:", response.status_code, response.json())
 
 
-def send_whatsapp_button(to_number: str):
+def send_whatsapp_buttons(to_number: str):
 
     url = f"https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages"
 
