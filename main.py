@@ -4,6 +4,8 @@ import requests
 from fastapi import FastAPI, Request
 from dotenv import load_dotenv
 from fastapi.responses import PlainTextResponse
+from google import genai
+from google.genai import types
 
 load_dotenv()
 
@@ -12,6 +14,17 @@ app = FastAPI()
 VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
 WHATSAPP_TOKEN = os.getenv("WHATSAPP_TOKEN")
 PHONE_NUMBER_ID = os.getenv("PHONE_NUMBER_ID")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+client = genai.Client(api_key=GEMINI_API_KEY)
+
+SYSTEM_INSTRUCTION = """
+You are a friendly, helpful customer support assistant for 'Sineth Business' in Galle, Sri Lanka.
+Keep your answers short, clear, and polite (2-3 sentences max, since this is WhatsApp).
+Packages start from Rs. 1,000. We are located in Galle.
+If a user asks something you don't know, tell them our agent will contact them soon.
+Reply in the same language the customer uses (Sinhala, Singlish, or English).
+"""
 
 
 @app.get("/webhook")
@@ -38,7 +51,12 @@ async def receive_message(request: Request):
         if msg_type == "text":
             text = message["text"]["body"]
             print("Sender:", sender, "| Text:", text)
-            send_whatsapp_buttons(sender)
+
+            if text.strip().lower() in ["hi", "hello", "hey", "menu", "start"]:
+                send_whatsapp_buttons(sender)
+            else:
+                ai_reply = get_ai_reply(text)
+                send_whatsapp_message(sender, ai_reply)
 
         elif msg_type == "interactive":
             button_id = message["interactive"]["button_reply"]["id"]
@@ -117,3 +135,21 @@ def send_whatsapp_buttons(to_number: str):
 
     response = requests.post(url, headers=headers, json=payload)
     print("Button Status:", response.status_code, response.json())
+
+
+def get_ai_reply(user_message: str) -> str:
+
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=user_message,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_INSTRUCTION,
+            ),
+        )
+        return response.text
+
+    except Exception as e:
+
+        print("Gemini Error:", e)
+        return "Sorry, I'm having a small issue right now. Our agent will contact you soon! 😊"
