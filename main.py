@@ -153,7 +153,7 @@ def get_ai_reply(sender: str, user_message: str) -> str:
     try:
         if sender not in user_chats:
             user_chats[sender] = client.chats.create(
-                model="gemini-2.5-flash",
+                model="gemini-3.5-flash-lite",
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_INSTRUCTION,
                 ),
