@@ -3,6 +3,7 @@ import requests
 import hmac
 import hashlib
 import logging
+import sqlite3
 
 from fastapi import FastAPI, Request, HTTPException
 from dotenv import load_dotenv
@@ -33,7 +34,62 @@ If a user asks something you don't know, tell them our agent will contact them s
 Reply in the same language the customer uses (Sinhala, Singlish, or English).
 """
 
-user_chats = {}
+DB_PATH = "chat_memory.db"
+MAX_HISTORY_MESSAGES = 10
+
+
+def init_db():
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender TEXT NOT NULL,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """)
+        conn.commit()
+
+
+def save_message(sender: str, role: str, content: str):
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            "INSERT INTO messages (sender, role, content) VALUES (?, ?, ?)",
+            (sender, role, content),
+        )
+        conn.commit()
+
+
+def get_history(sender: str, limit: int = MAX_HISTORY_MESSAGES) -> list[types.Content]:
+    with sqlite3.connect(DB_PATH) as conn:
+        rows = conn.execute(
+            """
+            SELECT role, content FROM (
+                SELECT id, role, content
+                FROM messages
+                WHERE sender = ?
+                ORDER BY id DESC
+                LIMIT ?
+            )
+            ORDER BY id ASC
+            """,
+            (sender, limit),
+        ).fetchall()
+
+    return [
+        types.Content(role=role, parts=[types.Part.from_text(text=content)])
+        for role, content in rows
+    ]
+
+
+def clear_history(sender: str):
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute("DELETE FROM messages WHERE sender = ?", (sender,))
+        conn.commit()
+
+
+init_db()
 
 
 @app.get("/health")
