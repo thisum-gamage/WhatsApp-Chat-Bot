@@ -185,7 +185,6 @@ Security measures implemented in this project include:
 
 ## 📌 Future Improvements
 
-- Automated CI/CD deployment using GitHub Actions.
 - Enhanced conversation analytics.
 - Additional customer interaction features.
 
