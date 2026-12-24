@@ -1,7 +1,10 @@
 import os
 import requests
+import hmac
+import hashlib
+import logging
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
 from dotenv import load_dotenv
 from fastapi.responses import PlainTextResponse
 from google import genai
@@ -11,6 +14,10 @@ load_dotenv()
 
 app = FastAPI()
 
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+META_APP_SECRET = os.getenv("META_APP_SECRET")
 VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
 WHATSAPP_TOKEN = os.getenv("WHATSAPP_TOKEN")
 PHONE_NUMBER_ID = os.getenv("PHONE_NUMBER_ID")
@@ -29,6 +36,11 @@ Reply in the same language the customer uses (Sinhala, Singlish, or English).
 user_chats = {}
 
 
+@app.get("/health")
+async def health_check():
+    return {"status": "ok"}
+
+
 @app.get("/webhook")
 async def verify_webhook(request: Request):
     mode = request.query_params.get("hub.mode")
@@ -42,7 +54,14 @@ async def verify_webhook(request: Request):
 
 
 @app.post("/webhook")
-async def receive_message(request: Request):
+async def receive_webhook(request: Request):
+    raw_body = await request.body()
+    signature = request.headers.get("X-Hub-Signature-256")
+
+    if not verify_meta_signature(raw_body, signature):
+        logger.warning("Invalid webhook signature detected!")
+        raise HTTPException(status_code=403, detail="Invalid signature")
+
     data = await request.json()
 
     try:
@@ -87,6 +106,24 @@ async def receive_message(request: Request):
         pass
 
     return {"status": "ok"}
+
+
+def verify_meta_signature(raw_body: bytes, signature_header: str | None) -> bool:
+    if not META_APP_SECRET or not signature_header:
+        return False
+    if not signature_header.startswith("sha256="):
+        return False
+
+    expected_signature = (
+        "sha256="
+        + hmac.new(
+            META_APP_SECRET.encode("utf-8"),
+            raw_body,
+            hashlib.sha256,
+        ).hexdigest()
+    )
+
+    return hmac.compare_digest(expected_signature, signature_header)
 
 
 def send_whatsapp_message(to_number: str, message_text: str):
@@ -164,5 +201,5 @@ def get_ai_reply(sender: str, user_message: str) -> str:
 
     except Exception as e:
 
-        print("Gemini Error:", e)
+        logger.exception("Gemini Error: %s", e)
         return "Sorry, I'm having a small issue right now. Our agent will contact you soon! 😊"
