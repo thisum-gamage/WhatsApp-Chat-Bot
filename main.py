@@ -4,7 +4,9 @@ import hmac
 import hashlib
 import logging
 import sqlite3
+import time
 
+from collections import defaultdict
 from fastapi import FastAPI, Request, HTTPException
 from dotenv import load_dotenv
 from fastapi.responses import PlainTextResponse
@@ -36,6 +38,25 @@ Reply in the same language the customer uses (Sinhala, Singlish, or English).
 
 DB_PATH = "chat_memory.db"
 MAX_HISTORY_MESSAGES = 10
+
+RATE_LIMIT_MAX_MESSAGES = 5
+RATE_LIMIT_WINDOW_SECONDS = 60
+user_request_times = defaultdict(list)
+
+
+def is_rate_limited(sender: str) -> bool:
+    now = time.time()
+
+    recent = [
+        t for t in user_request_times[sender] if now - t < RATE_LIMIT_WINDOW_SECONDS
+    ]
+    user_request_times[sender] = recent
+
+    if len(recent) >= RATE_LIMIT_MAX_MESSAGES:
+        return True
+
+    user_request_times[sender].append(now)
+    return False
 
 
 def init_db():
@@ -124,6 +145,10 @@ async def receive_webhook(request: Request):
         message = data["entry"][0]["changes"][0]["value"]["messages"][0]
         sender = message["from"]
         msg_type = message["type"]
+
+        if is_rate_limited(sender):
+            logger.warning("Rate limit exceeded for sender: %s", sender)
+            return {"status": "rate_limited"}
 
         if msg_type == "text":
             text = message["text"]["body"]
