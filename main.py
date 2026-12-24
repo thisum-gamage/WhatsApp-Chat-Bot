@@ -135,7 +135,7 @@ async def receive_webhook(request: Request):
                 send_whatsapp_buttons(sender)
 
             elif cmd in ["reset", "clear"]:
-                user_chats.pop(sender, None)
+                clear_history(sender)
                 send_whatsapp_message(
                     sender, "Chat memory cleared! How can I help you? 😊"
                 )
@@ -242,20 +242,22 @@ def send_whatsapp_buttons(to_number: str):
 
 
 def get_ai_reply(sender: str, user_message: str) -> str:
-
     try:
-        if sender not in user_chats:
-            user_chats[sender] = client.chats.create(
-                model="gemini-3.5-flash-lite",
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_INSTRUCTION,
-                ),
-            )
+        save_message(sender, "user", user_message)
+        history = get_history(sender)
 
-        response = user_chats[sender].send_message(user_message)
-        return response.text
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=history,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_INSTRUCTION,
+            ),
+        )
+
+        reply_text = response.text
+        save_message(sender, "model", reply_text)
+        return reply_text
 
     except Exception as e:
-
         logger.exception("Gemini Error: %s", e)
         return "Sorry, I'm having a small issue right now. Our agent will contact you soon! 😊"
