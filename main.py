@@ -115,7 +115,7 @@ def init_db():
     conn.commit()
 
 
-ADMIN_WHATSAPP_NUMBER = "94776143086"
+ADMIN_WHATSAPP_NUMBER = "94705337630"
 
 user_states = {}
 
