@@ -29,17 +29,29 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 client = genai.Client(api_key=GEMINI_API_KEY)
 
 SYSTEM_INSTRUCTION = """
-You are a friendly, helpful customer support assistant for 'Sineth Business' in Galle, Sri Lanka.
-Keep your answers short, clear, and polite (2-3 sentences max, since this is WhatsApp).
-Packages start from Rs. 1,000. We are located in Galle.
-If a user asks something you don't know, tell them our agent will contact them soon.
+You are the friendly, helpful WhatsApp assistant for 'School Service Sri Lanka'.
+Keep replies short, clear, and polite (2-3 sentences max, since this is WhatsApp).
 Reply in the same language the customer uses (Sinhala, Singlish, or English).
+
+Business Facts:
+- Services: School Van Service, School Bus Service, Route Management (pickup & drop-off), and Booking Tracking.
+- Coverage Area: Currently available ONLY in Galle. More areas will be added in the future.
+- Live GPS Tracking: Coming soon.
+- Contact Phone: +94 77 6143086
+- WhatsApp: +94 77 5198182
+- Email: sinethudantha527@gmail.com
+
+Rules:
+- Never invent prices or package rates. If asked about prices, say our team will share the exact rate based on the school and pickup location.
+- If a parent wants to book school transport, ask them to type 'menu' and tap 'Book Transport'.
+- If a driver wants to register, ask them to type 'menu' and tap 'Join as Driver'.
+- Never claim a booking is confirmed. Say the request will be reviewed by our team.
 """
 
 DB_PATH = "chat_memory.db"
 MAX_HISTORY_MESSAGES = 10
 
-RATE_LIMIT_MAX_MESSAGES = 5
+RATE_LIMIT_MAX_MESSAGES = 12
 RATE_LIMIT_WINDOW_SECONDS = 60
 user_request_times = defaultdict(list)
 
@@ -70,7 +82,163 @@ def init_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS bookings (
+             id INTEGER PRIMARY KEY AUTOINCREMENT,
+             sender TEXT NOT NULL,
+              parent_name TEXT,
+             phone TEXT,
+             school TEXT,
+               location TEXT,
+             vehicle TEXT,
+               status TEXT DEFAULT 'Pending',
+              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS driver_registrations (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender TEXT NOT NULL,
+            full_name TEXT,
+            email TEXT,
+           phone TEXT,
+           vehicle_type TEXT,
+            vehicle_number TEXT,
+           service_area TEXT,
+            experience TEXT,
+           status TEXT DEFAULT 'Pending',
+           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+           )
+             """)
+    conn.commit()
+
+
+ADMIN_WHATSAPP_NUMBER = "94776143086"
+
+user_states = {}
+
+BOOKING_STEPS = [
+    ("parent_name", "1/5 Please enter the *Parent Name*:"),
+    ("phone", "2/5 Please enter your *Phone Number* (e.g., 07XXXXXXXX):"),
+    ("school", "3/5 Please enter the *School Name*:"),
+    ("location", "4/5 Please enter your *Pickup Location*:"),
+    ("vehicle", "5/5 Please enter *Vehicle Type* (School Van / School Bus):"),
+]
+
+DRIVER_STEPS = [
+    ("full_name", "1/7 Please enter your *Full Name*:"),
+    ("email", "2/7 Please enter your *Email Address*:"),
+    ("phone", "3/7 Please enter your *Phone Number*:"),
+    ("vehicle_type", "4/7 Please enter *Vehicle Type* (School Van / Bus / Car):"),
+    ("vehicle_number", "5/7 Please enter your *Vehicle Registration Number*:"),
+    ("service_area", "6/7 Please enter your *Service Area*:"),
+    ("experience", "7/7 Please enter your *Driving Experience* (e.g., 2-5 years):"),
+]
+
+
+def save_booking(sender: str, data: dict):
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """
+            INSERT INTO bookings (sender, parent_name, phone, school, location, vehicle)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                sender,
+                data.get("parent_name"),
+                data.get("phone"),
+                data.get("school"),
+                data.get("location"),
+                data.get("vehicle"),
+            ),
+        )
         conn.commit()
+
+
+def save_driver_registration(sender: str, data: dict):
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """
+            INSERT INTO driver_registrations
+            (sender, full_name, email, phone, vehicle_type, vehicle_number, service_area, experience)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                sender,
+                data.get("full_name"),
+                data.get("email"),
+                data.get("phone"),
+                data.get("vehicle_type"),
+                data.get("vehicle_number"),
+                data.get("service_area"),
+                data.get("experience"),
+            ),
+        )
+        conn.commit()
+
+
+def handle_form_step(sender: str, text: str) -> bool:
+    """Returns True if the user is inside an active form flow."""
+    state = user_states.get(sender)
+    if not state:
+        return False
+
+    flow = state["flow"]
+    steps = BOOKING_STEPS if flow == "booking" else DRIVER_STEPS
+    step_idx = state["step"]
+    field_name, _ = steps[step_idx]
+
+    state["data"][field_name] = text.strip()
+    next_step = step_idx + 1
+
+    if next_step < len(steps):
+        state["step"] = next_step
+        _, next_prompt = steps[next_step]
+        send_whatsapp_message(
+            sender,
+            f"{next_prompt}\n\n_(Type *cancel* anytime to stop)_",
+        )
+        return True
+
+    data = state["data"]
+    user_states.pop(sender, None)
+
+    if flow == "booking":
+        save_booking(sender, data)
+        send_whatsapp_message(
+            sender,
+            "✅ *Booking request submitted!*\nOur team will review it and contact you soon. Thank you for choosing School Service Sri Lanka! 🚐",
+        )
+        admin_msg = (
+            "🆕 *New School Transport Booking*\n"
+            f"Parent: {data.get('parent_name')}\n"
+            f"Phone: {data.get('phone')}\n"
+            f"School: {data.get('school')}\n"
+            f"Location: {data.get('location')}\n"
+            f"Vehicle: {data.get('vehicle')}\n"
+            f"WhatsApp: +{sender}"
+        )
+    else:
+        save_driver_registration(sender, data)
+        send_whatsapp_message(
+            sender,
+            "✅ *Driver registration submitted!*\nOur team will review your application and contact you soon. Thank you! 👨‍✈️",
+        )
+        admin_msg = (
+            "🆕 *New Driver Registration*\n"
+            f"Name: {data.get('full_name')}\n"
+            f"Email: {data.get('email')}\n"
+            f"Phone: {data.get('phone')}\n"
+            f"Vehicle: {data.get('vehicle_type')} ({data.get('vehicle_number')})\n"
+            f"Area: {data.get('service_area')}\n"
+            f"Experience: {data.get('experience')}\n"
+            f"WhatsApp: +{sender}"
+        )
+
+    send_whatsapp_message(ADMIN_WHATSAPP_NUMBER, admin_msg)
+    return True
 
 
 def save_message(sender: str, role: str, content: str):
@@ -152,18 +320,29 @@ async def receive_webhook(request: Request):
 
         if msg_type == "text":
             text = message["text"]["body"]
-            print("Sender:", sender, "| Text:", text)
+            logger.info("Incoming text | Sender: %s", sender)
 
             cmd = text.strip().lower()
 
             if cmd in ["hi", "hello", "hey", "menu", "start"]:
+                user_states.pop(sender, None)
                 send_whatsapp_buttons(sender)
 
+            elif cmd == "cancel":
+                user_states.pop(sender, None)
+                send_whatsapp_message(
+                    sender, "Cancelled! Type *menu* anytime to start again. 😊"
+                )
+
             elif cmd in ["reset", "clear"]:
+                user_states.pop(sender, None)
                 clear_history(sender)
                 send_whatsapp_message(
                     sender, "Chat memory cleared! How can I help you? 😊"
                 )
+
+            elif handle_form_step(sender, text):
+                pass
 
             else:
                 ai_reply = get_ai_reply(sender, text)
@@ -171,17 +350,34 @@ async def receive_webhook(request: Request):
 
         elif msg_type == "interactive":
             button_id = message["interactive"]["button_reply"]["id"]
-            button_title = message["interactive"]["button_reply"]["title"]
-            print("Sender:", sender, "| Clicked:", button_id, button_title)
+            logger.info("Button clicked | Sender: %s | ID: %s", sender, button_id)
 
-            if button_id == "btn_prices":
-                send_whatsapp_message(sender, "Our packages from 1000. 😊")
+            if button_id == "btn_book":
+                user_states[sender] = {"flow": "booking", "step": 0, "data": {}}
+                _, first_prompt = BOOKING_STEPS[0]
+                send_whatsapp_message(
+                    sender,
+                    f"Let's book your school transport! 🚐\n\n{first_prompt}\n\n_(Type *cancel* anytime to stop)_",
+                )
 
-            elif button_id == "btn_location":
-                send_whatsapp_message(sender, "We are in galle! 📍")
+            elif button_id == "btn_driver":
+                user_states[sender] = {"flow": "driver", "step": 0, "data": {}}
+                _, first_prompt = DRIVER_STEPS[0]
+                send_whatsapp_message(
+                    sender,
+                    f"Join School Service Sri Lanka! 👨‍✈️\n\n{first_prompt}\n\n_(Type *cancel* anytime to stop)_",
+                )
 
-            elif button_id == "btn_help":
-                send_whatsapp_message(sender, "Our agent will contact you soon. 💬")
+            elif button_id == "btn_contact":
+                send_whatsapp_message(
+                    sender,
+                    "📞 *Contact School Service Sri Lanka*\n\n"
+                    "• Phone: +94 77 6143086\n"
+                    "• WhatsApp: +94 77 5198182\n"
+                    "• Email: sinethudantha527@gmail.com\n"
+                    "• Area: Currently available only in Galle\n"
+                    "• Live GPS Tracking: Coming Soon 📍",
+                )
 
     except (KeyError, IndexError):
         pass
@@ -242,20 +438,22 @@ def send_whatsapp_buttons(to_number: str):
         "type": "interactive",
         "interactive": {
             "type": "button",
-            "body": {"text": "Welcome to Sineth Business"},
+            "body": {
+                "text": "Welcome to School Service Sri Lanka! 🚐\nSafe & reliable school transport in Galle. How can we help you?"
+            },
             "action": {
                 "buttons": [
                     {
                         "type": "reply",
-                        "reply": {"id": "btn_prices", "title": "Prices 💰"},
+                        "reply": {"id": "btn_book", "title": "Book Transport 🚐"},
                     },
                     {
                         "type": "reply",
-                        "reply": {"id": "btn_location", "title": "Location 📍"},
+                        "reply": {"id": "btn_driver", "title": "Join as Driver 👨‍✈️"},
                     },
                     {
                         "type": "reply",
-                        "reply": {"id": "btn_help", "title": "Talk to Us 💬"},
+                        "reply": {"id": "btn_contact", "title": "Contact & Info 📞"},
                     },
                 ]
             },
