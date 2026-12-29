@@ -1,45 +1,82 @@
-# WhatsApp AI Chatbot
+# WhatsApp AI Chatbot — School Service Sri Lanka
 
-A 24/7 AI-powered WhatsApp Business chatbot built with **FastAPI**, **Google Gemini API**, and the **official Meta WhatsApp Cloud API**. It provides automated customer support through intelligent responses, interactive menus, and persistent conversation memory.
+A 24/7 AI-powered WhatsApp Business chatbot built for **School Service Sri Lanka** using **FastAPI**, **Google Gemini API**, **Supabase (PostgreSQL)**, and the **official Meta WhatsApp Cloud API**.
+
+The chatbot automates customer support, handles transport bookings and driver registrations through guided conversational flows, sends real-time notifications to administrators, and maintains persistent conversation memory.
 
 Deployed on a **Microsoft Azure Ubuntu VM**, with **Caddy** handling reverse proxy and automatic HTTPS.
 
 ## ✨ Features
 
 - **AI-Powered Responses:** Uses Google's `gemini-3.5-flash-lite` model to generate natural responses in Sinhala, Singlish, and English.
-- **Interactive WhatsApp Menu:** Provides quick-reply buttons for common customer inquiries, including Prices, Location, and Talk to Us.
-- **Persistent Conversation Memory:** Uses SQLite to store recent messages per user, maintaining conversation context even after server restarts.
-- **Conversation Reset:** Supports `reset` and `clear` commands to clear stored conversation history.
+- **Interactive WhatsApp Menu:** Provides quick-reply buttons for **Book Transport**, **Join as Driver**, and **Contact & Info**.
+- **Transport Booking Flow:** Guides customers through a structured 5-step conversational booking process directly within WhatsApp.
+- **Driver Registration Flow:** Provides a guided 7-step registration process for individuals interested in joining as drivers.
+- **Flow Cancellation:** Supports a `cancel` command to exit ongoing booking or registration processes.
+- **Admin WhatsApp Notifications:** Automatically sends formatted booking and driver registration summaries to the administrator's WhatsApp number.
+- **Cloud Database:** Uses **Supabase (PostgreSQL)** to store conversation history, transport bookings, and driver registration records.
+- **Persistent Conversation Memory:** Maintains recent conversation context per user across server restarts, with `reset` and `clear` commands.
+- **Modular Architecture:** Separates application routing, configuration, database operations, WhatsApp integration, and AI services into five Python modules.
 - **Webhook Security:** Validates Meta's `X-Hub-Signature-256` using HMAC-SHA256 to verify incoming webhook requests.
-- **Rate Limiting:** Limits each user to 6 messages per 60 seconds to help protect API usage and prevent abuse.
-- **Error Handling:** Includes error logging and friendly fallback responses when external API requests fail.
-- **Health Monitoring:** Provides a dedicated `/health` endpoint for service availability checks.
+- **Rate Limiting:** Limits each user to 12 messages per 60 seconds to help prevent abuse and protect API usage.
+- **Error Handling:** Includes structured logging and friendly fallback responses when external API requests fail.
+- **Health Monitoring:** Provides a dedicated `/health` endpoint for application availability checks.
+
+## 📁 Project Structure
+
+```text
+WhatsApp-Chat-Bot/
+│
+├── main.py              # FastAPI application, webhook routes and workflows
+├── config.py            # Environment variables, constants and configuration
+├── database.py          # Supabase client and database operations
+├── whatsapp.py          # WhatsApp API integration and webhook security
+├── ai_service.py        # Google Gemini integration and AI response logic
+│
+├── requirements.txt     # Python dependencies
+├── .env.example         # Example environment configuration
+├── .gitignore           # Git ignored files
+└── README.md            # Project documentation
+```
 
 ## 🏗️ Architecture
 
 ```text
-Customer (WhatsApp)
-        |
-        v
-Meta WhatsApp Cloud API
-        |
-        v
-HTTPS Webhook Request
-        |
-        v
-Caddy Reverse Proxy
-(Azure Ubuntu VM - Port 443)
-        |
-        v
-FastAPI + Uvicorn
-(127.0.0.1:8000)
-        |
-        +------ SQLite Database
-        |       (chat_memory.db)
-        |
-        +------ Google Gemini API
-                (gemini-3.5-flash-lite)
+                  Customer (WhatsApp)
+                          |
+                          v
+                 Meta WhatsApp Cloud API
+                          |
+                          v
+                   HTTPS Webhook
+                          |
+                          v
+                  Caddy Reverse Proxy
+                 (Azure Ubuntu VM: 443)
+                          |
+                          v
+                   FastAPI + Uvicorn
+                    (127.0.0.1:8000)
+                          |
+              +-----------+-----------+
+              |           |           |
+              v           v           v
+          Supabase     Google       Admin
+        PostgreSQL     Gemini      WhatsApp
+              |           |           ^
+              |           |           |
+              +-----------+-----------+
 ```
+
+### Application Workflow
+
+1. A customer sends a message to the WhatsApp Business number.
+2. Meta forwards the incoming message to the application's secure webhook.
+3. FastAPI validates the webhook signature and processes the message.
+4. The application identifies the customer's request and handles the relevant menu or conversational flow.
+5. Google Gemini generates AI-powered responses when required.
+6. Supabase stores conversation history, bookings, and driver registrations.
+7. Administrators receive WhatsApp notifications when new bookings or driver registrations are submitted.
 
 ## 🛠️ Tech Stack
 
@@ -52,7 +89,8 @@ FastAPI + Uvicorn
 | AI SDK               | Google Gen AI SDK (`google-genai`)      |
 | Messaging Platform   | Meta WhatsApp Cloud API                 |
 | API Version          | v25.0                                   |
-| Database             | SQLite3                                 |
+| Database             | Supabase (PostgreSQL)                   |
+| Database Client      | Supabase Python SDK (`supabase`)        |
 | Cloud Infrastructure | Microsoft Azure VM                      |
 | Operating System     | Ubuntu 24.04 LTS                        |
 | Reverse Proxy        | Caddy                                   |
@@ -96,36 +134,54 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4. Configure Environment Variables
+### 4. Configure the Supabase Database
 
-Create a `.env` file by copying the example configuration:
+1. Create a project in [Supabase](https://supabase.com/).
+2. Open the Supabase SQL Editor.
+3. Execute the database schema SQL to create the required tables:
+   - `messages`
+   - `bookings`
+   - `driver_registrations`
+4. Ensure Row Level Security (RLS) is enabled on the database tables.
+5. Obtain your Supabase project URL and appropriate server-side API key.
+
+### 5. Configure Environment Variables
+
+Create a `.env` file using the example configuration:
 
 ```bash
 cp .env.example .env
 ```
 
-Add your API credentials to the `.env` file:
+Add your credentials to the `.env` file:
 
 ```env
-# Meta WhatsApp Cloud API Credentials
+# Meta WhatsApp Cloud API
 META_APP_SECRET=your_meta_app_secret_here
-VERIFY_TOKEN=your_custom_webhook_verify_token_here
-WHATSAPP_TOKEN=your_whatsapp_access_token_here
-PHONE_NUMBER_ID=your_whatsapp_phone_number_id_here
+VERIFY_TOKEN=your_custom_verify_token_here
+WHATSAPP_TOKEN=your_whatsapp_cloud_api_token_here
+PHONE_NUMBER_ID=your_phone_number_id_here
 
 # Google Gemini API
 GEMINI_API_KEY=your_gemini_api_key_here
+
+# Admin WhatsApp Number (Country Code Included, Without +)
+ADMIN_WHATSAPP_NUMBER=9477XXXXXXX
+
+# Supabase Database
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_KEY=your_supabase_server_side_secret_key_here
 ```
 
-**Important:** Never commit your actual `.env` file or API credentials to GitHub.
+**Important:** Never commit your actual `.env` file, API credentials, or Supabase secret key to GitHub.
 
-### 5. Run the Application
+### 6. Run the Application
 
 ```bash
 uvicorn main:app --reload --port 8000
 ```
 
-### 6. Check Application Health
+### 7. Check Application Health
 
 Visit the following endpoint:
 
@@ -141,7 +197,7 @@ A successful response should look like:
 }
 ```
 
-> **Note:** Receiving webhook events from Meta locally requires a publicly accessible HTTPS endpoint.
+> **Note:** Receiving webhook events from Meta locally requires a publicly accessible HTTPS endpoint, such as an ngrok tunnel.
 
 ## ☁️ Deployment
 
@@ -156,12 +212,18 @@ The deployment setup includes:
 
 ### Update the Application
 
-To deploy the latest changes on the Azure VM:
+Before restarting the application, ensure the server's `.env` file contains the required credentials, including the Supabase configuration and administrator WhatsApp number.
+
+Run the following commands on the Azure VM:
 
 ```bash
 cd ~/WhatsApp-Chat-Bot
 
 git pull
+
+source venv/bin/activate
+
+pip install -r requirements.txt
 
 sudo systemctl restart whatsapp-bot
 ```
@@ -178,15 +240,21 @@ Security measures implemented in this project include:
 
 - HMAC-SHA256 webhook signature verification.
 - Environment-based API credential management.
-- Per-user message rate limiting.
+- Supabase Row Level Security (RLS) enabled on database tables.
+- Backend-controlled database access using server-side credentials.
+- Per-user message rate limiting (12 messages per 60 seconds).
 - Error handling for external API failures.
+- Sensitive environment files excluded from version control.
 
-**Never expose API keys, access tokens, or other sensitive credentials in your source code or public repository.**
+**Never expose API keys, WhatsApp access tokens, Supabase secret keys, or other sensitive credentials in your source code or public repository.**
 
 ## 📌 Future Improvements
 
-- Enhanced conversation analytics.
-- Additional customer interaction features.
+- Move in-memory `user_states` form progress to Supabase for full restart resilience.
+- Introduce natural AI-powered booking information extraction alongside the existing interactive flows.
+- Add interactive WhatsApp list messages and automated follow-up templates.
+- Develop a conversation analytics dashboard integrated with Supabase.
+- Implement automated CI/CD deployment using GitHub Actions.
 
 ## 👨‍💻 Author
 
@@ -197,5 +265,5 @@ Security measures implemented in this project include:
 ---
 
 <p align="center">
-  Built with Python, FastAPI, and Google Gemini.
+  Built with Python, FastAPI, Supabase, and Google Gemini.
 </p>
