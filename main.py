@@ -1,121 +1,33 @@
-import os
-import requests
-import hmac
-import hashlib
 import logging
-import sqlite3
 import time
-
 from collections import defaultdict
 from fastapi import FastAPI, Request, HTTPException
-from dotenv import load_dotenv
 from fastapi.responses import PlainTextResponse
-from google import genai
-from google.genai import types
 
-load_dotenv()
+from config import (
+    VERIFY_TOKEN,
+    ADMIN_WHATSAPP_NUMBER,
+    RATE_LIMIT_MAX_MESSAGES,
+    RATE_LIMIT_WINDOW_SECONDS,
+)
+from database import (
+    init_db,
+    save_booking,
+    save_driver_registration,
+    clear_history,
+)
+from whatsapp import (
+    verify_meta_signature,
+    send_whatsapp_message,
+    send_whatsapp_buttons,
+)
+from ai_service import get_ai_reply
 
 app = FastAPI()
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
-META_APP_SECRET = os.getenv("META_APP_SECRET")
-VERIFY_TOKEN = os.getenv("VERIFY_TOKEN")
-WHATSAPP_TOKEN = os.getenv("WHATSAPP_TOKEN")
-PHONE_NUMBER_ID = os.getenv("PHONE_NUMBER_ID")
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-
-client = genai.Client(api_key=GEMINI_API_KEY)
-
-SYSTEM_INSTRUCTION = """
-You are the friendly, helpful WhatsApp assistant for 'School Service Sri Lanka'.
-Keep replies short, clear, and polite (2-3 sentences max, since this is WhatsApp).
-Reply in the same language the customer uses (Sinhala, Singlish, or English).
-
-Business Facts:
-- Services: School Van Service, School Bus Service, Route Management (pickup & drop-off), and Booking Tracking.
-- Coverage Area: Currently available ONLY in Galle. More areas will be added in the future.
-- Live GPS Tracking: Coming soon.
-- Contact Phone: +94 77 6143086
-- WhatsApp: +94 77 5198182
-- Email: sinethudantha527@gmail.com
-
-Rules:
-- Never invent prices or package rates. If asked about prices, say our team will share the exact rate based on the school and pickup location.
-- If a parent wants to book school transport, ask them to type 'menu' and tap 'Book Transport'.
-- If a driver wants to register, ask them to type 'menu' and tap 'Join as Driver'.
-- Never claim a booking is confirmed. Say the request will be reviewed by our team.
-"""
-
-DB_PATH = "chat_memory.db"
-MAX_HISTORY_MESSAGES = 10
-
-RATE_LIMIT_MAX_MESSAGES = 12
-RATE_LIMIT_WINDOW_SECONDS = 60
 user_request_times = defaultdict(list)
-
-
-def is_rate_limited(sender: str) -> bool:
-    now = time.time()
-
-    recent = [
-        t for t in user_request_times[sender] if now - t < RATE_LIMIT_WINDOW_SECONDS
-    ]
-    user_request_times[sender] = recent
-
-    if len(recent) >= RATE_LIMIT_MAX_MESSAGES:
-        return True
-
-    user_request_times[sender].append(now)
-    return False
-
-
-def init_db():
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                sender TEXT NOT NULL,
-                role TEXT NOT NULL,
-                content TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-            """)
-
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS bookings (
-             id INTEGER PRIMARY KEY AUTOINCREMENT,
-             sender TEXT NOT NULL,
-              parent_name TEXT,
-             phone TEXT,
-             school TEXT,
-               location TEXT,
-             vehicle TEXT,
-               status TEXT DEFAULT 'Pending',
-              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-            """)
-
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS driver_registrations (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sender TEXT NOT NULL,
-            full_name TEXT,
-            email TEXT,
-           phone TEXT,
-           vehicle_type TEXT,
-            vehicle_number TEXT,
-           service_area TEXT,
-            experience TEXT,
-           status TEXT DEFAULT 'Pending',
-           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-           )
-             """)
-    conn.commit()
-
-
-ADMIN_WHATSAPP_NUMBER = "94705337630"
 
 user_states = {}
 
@@ -138,45 +50,19 @@ DRIVER_STEPS = [
 ]
 
 
-def save_booking(sender: str, data: dict):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            INSERT INTO bookings (sender, parent_name, phone, school, location, vehicle)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (
-                sender,
-                data.get("parent_name"),
-                data.get("phone"),
-                data.get("school"),
-                data.get("location"),
-                data.get("vehicle"),
-            ),
-        )
-        conn.commit()
+def is_rate_limited(sender: str) -> bool:
+    now = time.time()
 
+    recent = [
+        t for t in user_request_times[sender] if now - t < RATE_LIMIT_WINDOW_SECONDS
+    ]
+    user_request_times[sender] = recent
 
-def save_driver_registration(sender: str, data: dict):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            INSERT INTO driver_registrations
-            (sender, full_name, email, phone, vehicle_type, vehicle_number, service_area, experience)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                sender,
-                data.get("full_name"),
-                data.get("email"),
-                data.get("phone"),
-                data.get("vehicle_type"),
-                data.get("vehicle_number"),
-                data.get("service_area"),
-                data.get("experience"),
-            ),
-        )
-        conn.commit()
+    if len(recent) >= RATE_LIMIT_MAX_MESSAGES:
+        return True
+
+    user_request_times[sender].append(now)
+    return False
 
 
 def handle_form_step(sender: str, text: str) -> bool:
@@ -239,43 +125,6 @@ def handle_form_step(sender: str, text: str) -> bool:
 
     send_whatsapp_message(ADMIN_WHATSAPP_NUMBER, admin_msg)
     return True
-
-
-def save_message(sender: str, role: str, content: str):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            "INSERT INTO messages (sender, role, content) VALUES (?, ?, ?)",
-            (sender, role, content),
-        )
-        conn.commit()
-
-
-def get_history(sender: str, limit: int = MAX_HISTORY_MESSAGES) -> list[types.Content]:
-    with sqlite3.connect(DB_PATH) as conn:
-        rows = conn.execute(
-            """
-            SELECT role, content FROM (
-                SELECT id, role, content
-                FROM messages
-                WHERE sender = ?
-                ORDER BY id DESC
-                LIMIT ?
-            )
-            ORDER BY id ASC
-            """,
-            (sender, limit),
-        ).fetchall()
-
-    return [
-        types.Content(role=role, parts=[types.Part.from_text(text=content)])
-        for role, content in rows
-    ]
-
-
-def clear_history(sender: str):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("DELETE FROM messages WHERE sender = ?", (sender,))
-        conn.commit()
 
 
 init_db()
@@ -383,104 +232,3 @@ async def receive_webhook(request: Request):
         pass
 
     return {"status": "ok"}
-
-
-def verify_meta_signature(raw_body: bytes, signature_header: str | None) -> bool:
-    if not META_APP_SECRET or not signature_header:
-        return False
-    if not signature_header.startswith("sha256="):
-        return False
-
-    expected_signature = (
-        "sha256="
-        + hmac.new(
-            META_APP_SECRET.encode("utf-8"),
-            raw_body,
-            hashlib.sha256,
-        ).hexdigest()
-    )
-
-    return hmac.compare_digest(expected_signature, signature_header)
-
-
-def send_whatsapp_message(to_number: str, message_text: str):
-
-    url = f"https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages"
-
-    headers = {
-        "Authorization": f"Bearer {WHATSAPP_TOKEN}",
-        "Content-Type": "application/json",
-    }
-
-    payload = {
-        "messaging_product": "whatsapp",
-        "to": to_number,
-        "type": "text",
-        "text": {"body": message_text},
-    }
-
-    response = requests.post(url, headers=headers, json=payload)
-    print("Reply Status:", response.status_code, response.json())
-
-
-def send_whatsapp_buttons(to_number: str):
-
-    url = f"https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages"
-
-    headers = {
-        "Authorization": f"Bearer {WHATSAPP_TOKEN}",
-        "Content-Type": "application/json",
-    }
-
-    payload = {
-        "messaging_product": "whatsapp",
-        "to": to_number,
-        "type": "interactive",
-        "interactive": {
-            "type": "button",
-            "body": {
-                "text": "Welcome to School Service Sri Lanka! 🚐\nSafe & reliable school transport in Galle. How can we help you?"
-            },
-            "action": {
-                "buttons": [
-                    {
-                        "type": "reply",
-                        "reply": {"id": "btn_book", "title": "Book Transport 🚐"},
-                    },
-                    {
-                        "type": "reply",
-                        "reply": {"id": "btn_driver", "title": "Join as Driver 👨‍✈️"},
-                    },
-                    {
-                        "type": "reply",
-                        "reply": {"id": "btn_contact", "title": "Contact & Info 📞"},
-                    },
-                ]
-            },
-        },
-    }
-
-    response = requests.post(url, headers=headers, json=payload)
-    print("Button Status:", response.status_code, response.json())
-
-
-def get_ai_reply(sender: str, user_message: str) -> str:
-    try:
-        save_message(sender, "user", user_message)
-        history = get_history(sender)
-
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=history,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
-            ),
-        )
-
-        reply_text = response.text
-        save_message(sender, "model", reply_text)
-        return reply_text
-
-    except Exception as e:
-        logger.exception("Gemini Error: %s", e)
-        return "Sorry, I'm having a small issue right now. Our agent will contact you soon! 😊"
