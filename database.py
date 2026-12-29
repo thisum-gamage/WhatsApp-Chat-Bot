@@ -1,125 +1,69 @@
-import sqlite3
 from google.genai import types
-from config import DB_PATH, MAX_HISTORY_MESSAGES
+from supabase import create_client, Client
+from config import SUPABASE_URL, SUPABASE_SECRET_KEY, MAX_HISTORY_MESSAGES
+
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
 
 
 def init_db():
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                sender TEXT NOT NULL,
-                role TEXT NOT NULL,
-                content TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-            """)
-
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS bookings (
-             id INTEGER PRIMARY KEY AUTOINCREMENT,
-             sender TEXT NOT NULL,
-              parent_name TEXT,
-             phone TEXT,
-             school TEXT,
-               location TEXT,
-             vehicle TEXT,
-               status TEXT DEFAULT 'Pending',
-              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-            """)
-
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS driver_registrations (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sender TEXT NOT NULL,
-            full_name TEXT,
-            email TEXT,
-           phone TEXT,
-           vehicle_type TEXT,
-            vehicle_number TEXT,
-           service_area TEXT,
-            experience TEXT,
-           status TEXT DEFAULT 'Pending',
-           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-           )
-             """)
-    conn.commit()
+    pass
 
 
 def save_booking(sender: str, data: dict):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            INSERT INTO bookings (sender, parent_name, phone, school, location, vehicle)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (
-                sender,
-                data.get("parent_name"),
-                data.get("phone"),
-                data.get("school"),
-                data.get("location"),
-                data.get("vehicle"),
-            ),
-        )
-        conn.commit()
+    supabase.table("bookings").insert(
+        {
+            "sender": sender,
+            "parent_name": data.get("parent_name"),
+            "phone": data.get("phone"),
+            "school": data.get("school"),
+            "location": data.get("location"),
+            "vehicle": data.get("vehicle"),
+        }
+    ).execute()
 
 
 def save_driver_registration(sender: str, data: dict):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            INSERT INTO driver_registrations
-            (sender, full_name, email, phone, vehicle_type, vehicle_number, service_area, experience)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                sender,
-                data.get("full_name"),
-                data.get("email"),
-                data.get("phone"),
-                data.get("vehicle_type"),
-                data.get("vehicle_number"),
-                data.get("service_area"),
-                data.get("experience"),
-            ),
-        )
-        conn.commit()
+    supabase.table("driver_registrations").insert(
+        {
+            "sender": sender,
+            "full_name": data.get("full_name"),
+            "email": data.get("email"),
+            "phone": data.get("phone"),
+            "vehicle_type": data.get("vehicle_type"),
+            "vehicle_number": data.get("vehicle_number"),
+            "service_area": data.get("service_area"),
+            "experience": data.get("experience"),
+        }
+    ).execute()
 
 
 def save_message(sender: str, role: str, content: str):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            "INSERT INTO messages (sender, role, content) VALUES (?, ?, ?)",
-            (sender, role, content),
-        )
-        conn.commit()
+    supabase.table("messages").insert(
+        {
+            "sender": sender,
+            "role": role,
+            "content": content,
+        }
+    ).execute()
 
 
 def get_history(sender: str, limit: int = MAX_HISTORY_MESSAGES) -> list[types.Content]:
-    with sqlite3.connect(DB_PATH) as conn:
-        rows = conn.execute(
-            """
-            SELECT role, content FROM (
-                SELECT id, role, content
-                FROM messages
-                WHERE sender = ?
-                ORDER BY id DESC
-                LIMIT ?
-            )
-            ORDER BY id ASC
-            """,
-            (sender, limit),
-        ).fetchall()
-
+    res = (
+        supabase.table("messages")
+        .select("role, content")
+        .eq("sender", sender)
+        .order("id", desc=True)
+        .limit(limit)
+        .execute()
+    )
+    rows = list(reversed(res.data))
     return [
-        types.Content(role=role, parts=[types.Part.from_text(text=content)])
-        for role, content in rows
+        types.Content(
+            role=row["role"], parts=[types.Part.from_text(text=row["content"])]
+        )
+        for row in rows
     ]
 
 
 def clear_history(sender: str):
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("DELETE FROM messages WHERE sender = ?", (sender,))
-        conn.commit()
+    supabase.table("messages").delete().eq("sender", sender).execute()
