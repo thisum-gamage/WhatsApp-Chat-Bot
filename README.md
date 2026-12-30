@@ -24,20 +24,8 @@ Deployed on a **Microsoft Azure Ubuntu VM**, with **Caddy** handling reverse pro
 
 ## 📁 Project Structure
 
-```text
-WhatsApp-Chat-Bot/
-│
-├── main.py              # FastAPI application, webhook routes and workflows
-├── config.py            # Environment variables, constants and configuration
-├── database.py          # Supabase client and database operations
-├── whatsapp.py          # WhatsApp API integration and webhook security
-├── ai_service.py        # Google Gemini integration and AI response logic
-│
-├── requirements.txt     # Python dependencies
-├── .env.example         # Example environment configuration
-├── .gitignore           # Git ignored files
-└── README.md            # Project documentation
-```
+<!-- TREE_START -->
+<!-- TREE_END -->
 
 ## 🏗️ Architecture
 

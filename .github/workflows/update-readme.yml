@@ -1,0 +1,56 @@
+name: Update README Tree
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  update-tree:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Generate tree & update README
+        run: |
+          TREE=$(python3 -c "
+          import os
+          ignore = {'.git', '__pycache__', '.vscode', 'venv', '.env'}
+          lines = []
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = sorted([d for d in dirs if d not in ignore])
+              level = root.count(os.sep)
+              indent = '│   ' * level
+              if root != '.':
+                  lines.append(f'{indent}├── {os.path.basename(root)}/')
+                  indent += '│   '
+              for f in sorted(files):
+                  if f in ignore:
+                      continue
+                  lines.append(f'{indent}├── {f}')
+          print('\n'.join(lines))
+          ")
+          python3 -c "
+          import re
+          tree = '''\`\`\`text\n$TREE\n\`\`\`'''
+          with open('README.md', 'r') as f:
+              content = f.read()
+          new_content = re.sub(
+              r'<!-- TREE_START -->.*?<!-- TREE_END -->',
+              f'<!-- TREE_START -->\n{tree}\n<!-- TREE_END -->',
+              content,
+              flags=re.DOTALL
+          )
+          with open('README.md', 'w') as f:
+              f.write(new_content)
+          "
+
+      - name: Commit & push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git diff --cached --quiet || (git commit -m "chore: auto-update README structure [skip ci]" && git push)
