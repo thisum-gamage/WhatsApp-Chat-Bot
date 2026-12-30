@@ -28,6 +28,7 @@ Deployed on a **Microsoft Azure Ubuntu VM**, with **Caddy** handling reverse pro
 ```text
 ├── .env.example
 ├── .gitignore
+├── PRIVACY.md
 ├── README.md
 ├── requirements.txt
 │   ├── .github/
