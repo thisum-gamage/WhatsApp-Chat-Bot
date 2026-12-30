@@ -42,6 +42,7 @@ Deployed on a **Microsoft Azure Ubuntu VM**, with **Caddy** handling reverse pro
 │   │   ├── database.py
 │   │   ├── forms.json
 │   │   ├── main.py
+│   │   ├── messages.json
 │   │   ├── whatsapp.py
 │   ├── scripts/
 │   │   ├── send_test.py
