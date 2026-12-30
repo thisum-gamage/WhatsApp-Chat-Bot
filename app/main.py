@@ -21,7 +21,7 @@ from app.whatsapp import (
     send_whatsapp_message,
     send_whatsapp_buttons,
 )
-from ai_service import get_ai_reply
+from app.ai_service import get_ai_reply
 
 app = FastAPI()
 
