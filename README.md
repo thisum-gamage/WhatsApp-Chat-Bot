@@ -40,6 +40,7 @@ Deployed on a **Microsoft Azure Ubuntu VM**, with **Caddy** handling reverse pro
 │   │   ├── ai_service.py
 │   │   ├── config.py
 │   │   ├── database.py
+│   │   ├── forms.json
 │   │   ├── main.py
 │   │   ├── whatsapp.py
 │   ├── scripts/
