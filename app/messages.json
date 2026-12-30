@@ -1,0 +1,50 @@
+{
+  "main_menu": {
+    "text": "Welcome to School Service Sri Lanka! 🚐\nSafe & reliable school transport & long-distance trips in Galle. How can we help you?",
+    "buttons": [
+      {
+        "id": "btn_book",
+        "title": "Book Transport 🚐"
+      },
+      {
+        "id": "btn_driver",
+        "title": "Join as Driver 👨‍✈️"
+      },
+      {
+        "id": "btn_contact",
+        "title": "Contact & Info 📞"
+      }
+    ]
+  },
+
+  "book_menu": {
+    "text": "What would you like to book? 😊",
+    "buttons": [
+      {
+        "id": "btn_book_school",
+        "title": "🏫 School Transport"
+      },
+      {
+        "id": "btn_book_trip",
+        "title": "🗺️ Trip / Hire"
+      }
+    ]
+  },
+
+  "contact_info": "📞 *Contact School Service Sri Lanka*\n\n• Phone: +94 77 6143086\n• WhatsApp: https://wa.me/94775198182\n• Email: sinethudantha527@gmail.com\n• Area: Currently available only in Galle\n• Live GPS Tracking: Coming Soon 📍",
+
+  "success": {
+    "booking": "✅ *Booking request submitted!*\nOur team will review it and contact you soon. Thank you for choosing School Service Sri Lanka! 🚐",
+    "trip": "✅ *Trip / Hire request submitted!*\nOur team will check availability and contact you soon. Thank you! 🗺️",
+    "driver": "✅ *Driver registration submitted!*\nOur team will review your application and contact you soon. Thank you! 👨‍✈️"
+  },
+  
+  "system": {
+    "cancelled": "Cancelled! Type *menu* anytime to start again. 😊",
+    "memory_cleared": "Chat memory cleared! How can I help you? 😊",
+    "no_pending": "No pending submission found. Type *menu* to start! 😊",
+    "tap_confirm_cancel": "Please tap *Confirm* or *Cancel* below to finish. 😊",
+    "tap_option": "Please tap one of the buttons below. 😊",
+    "cancel_hint": "_(Type *cancel* anytime to stop)_"
+  }
+}

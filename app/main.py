@@ -35,9 +35,12 @@ logger = logging.getLogger(__name__)
 user_request_times = defaultdict(list)
 user_states = {}
 
-FORMS_PATH = Path(__file__).parent / "forms.json"
-with open(FORMS_PATH, "r", encoding="utf-8") as f:
+BASE_DIR = Path(__file__).parent
+with open(BASE_DIR / "forms.json", "r", encoding="utf-8") as f:
     FORMS = json.load(f)
+
+with open(BASE_DIR / "messages.json", "r", encoding="utf-8") as f:
+    MESSAGES = json.load(f)
 
 
 def is_rate_limited(sender: str) -> bool:
@@ -55,6 +58,13 @@ def is_rate_limited(sender: str) -> bool:
     return False
 
 
+def send_menu(sender: str, menu_key: str) -> None:
+    """Sends a menu (main_menu or book_menu) from app/messages.json."""
+    menu = MESSAGES[menu_key]
+    buttons = [(b["id"], b["title"]) for b in menu["buttons"]]
+    send_whatsapp_custom_buttons(sender, menu["text"], buttons)
+
+
 def send_form_step(sender: str, flow: str, step_idx: int) -> None:
     """Sends a text prompt or button prompt with a progress bar."""
     form = FORMS[flow]
@@ -68,7 +78,7 @@ def send_form_step(sender: str, flow: str, step_idx: int) -> None:
         f"*{form['title']}*\n"
         f"{bar} Step {filled} of {total}\n\n"
         f"{step['prompt']}\n\n"
-        "_(Type *cancel* anytime to stop)_"
+        f"{MESSAGES['system']['cancel_hint']}"
     )
 
     if step["type"] == "buttons":
@@ -182,27 +192,23 @@ async def receive_webhook(request: Request):
 
             if cmd in ["hi", "hello", "hey", "menu", "start"]:
                 user_states.pop(sender, None)
-                send_whatsapp_buttons(sender)
+                send_menu(sender, "main_menu")
 
             elif cmd == "cancel":
                 user_states.pop(sender, None)
-                send_whatsapp_message(
-                    sender, "Cancelled! Type *menu* anytime to start again. 😊"
-                )
+                send_whatsapp_message(sender, MESSAGES["system"]["cancelled"])
 
             elif cmd in ["reset", "clear"]:
                 user_states.pop(sender, None)
                 clear_history(sender)
-                send_whatsapp_message(
-                    sender, "Chat memory cleared! How can I help you? 😊"
-                )
+                send_whatsapp_message(sender, MESSAGES["system"]["memory_cleared"])
 
             elif sender in user_states:
                 state = user_states[sender]
                 if state.get("status") == "confirming":
                     send_whatsapp_custom_buttons(
                         sender,
-                        "Please tap *Confirm* or *Cancel* below to finish. 😊",
+                        MESSAGES["system"]["tap_confirm_cancel"],
                         [
                             ("btn_confirm_form", "✅ Confirm"),
                             ("btn_cancel_form", "❌ Cancel"),
@@ -215,7 +221,7 @@ async def receive_webhook(request: Request):
                             (f"form_opt:{opt}", opt) for opt in current_step["options"]
                         ]
                         send_whatsapp_custom_buttons(
-                            sender, "Please tap one of the buttons below. 😊", buttons
+                            sender, MESSAGES["system"]["tap_option"], buttons
                         )
                     else:
                         advance_form(sender, text)
@@ -229,14 +235,7 @@ async def receive_webhook(request: Request):
             logger.info("Button clicked | Sender: %s | ID: %s", sender, button_id)
 
             if button_id == "btn_book":
-                send_whatsapp_custom_buttons(
-                    sender,
-                    "What would you like to book? 😊",
-                    [
-                        ("btn_book_school", "🏫 School Transport"),
-                        ("btn_book_trip", "🗺️ Trip / Hire"),
-                    ],
-                )
+                send_menu(sender, "book_menu")
 
             elif button_id == "btn_book_school":
                 start_form(sender, "booking")
@@ -254,33 +253,21 @@ async def receive_webhook(request: Request):
             elif button_id == "btn_confirm_form":
                 state = user_states.pop(sender, None)
                 if not state or state.get("status") != "confirming":
-                    send_whatsapp_message(
-                        sender, "No pending submission found. Type *menu* to start! 😊"
-                    )
+                    send_whatsapp_message(sender, MESSAGES["system"]["no_pending"])
                 else:
                     flow = state["flow"]
                     form_data = state["data"]
 
                     if flow == "booking":
                         save_booking(sender, form_data)
-                        send_whatsapp_message(
-                            sender,
-                            "✅ *Booking request submitted!*\nOur team will review it and contact you soon. Thank you for choosing School Service Sri Lanka! 🚐",
-                        )
 
                     elif flow == "trip":
                         save_trip_booking(sender, form_data)
-                        send_whatsapp_message(
-                            sender,
-                            "✅ *Trip / Hire request submitted!*\nOur team will check availability and contact you soon. Thank you! 🗺️",
-                        )
 
                     else:
                         save_driver_registration(sender, form_data)
-                        send_whatsapp_message(
-                            sender,
-                            "✅ *Driver registration submitted!*\nOur team will review your application and contact you soon. Thank you! 👨‍✈️",
-                        )
+
+                    send_whatsapp_message(sender, MESSAGES["success"][flow])
 
                     title = FORMS[flow]["title"]
                     admin_lines = [f"🆕 *{title}*"]
@@ -299,20 +286,10 @@ async def receive_webhook(request: Request):
 
             elif button_id == "btn_cancel_form":
                 user_states.pop(sender, None)
-                send_whatsapp_message(
-                    sender, "Cancelled! Type *menu* anytime to start again. 😊"
-                )
+                send_whatsapp_message(sender, MESSAGES["system"]["cancelled"])
 
             elif button_id == "btn_contact":
-                send_whatsapp_message(
-                    sender,
-                    "📞 *Contact School Service Sri Lanka*\n\n"
-                    "• Phone: +94 77 6143086\n"
-                    "• WhatsApp: +94 77 5198182\n"
-                    "• Email: sinethudantha527@gmail.com\n"
-                    "• Area: Currently available only in Galle\n"
-                    "• Live GPS Tracking: Coming Soon 📍",
-                )
+                send_whatsapp_message(sender, MESSAGES["contact_info"])
 
     except (KeyError, IndexError):
         pass
