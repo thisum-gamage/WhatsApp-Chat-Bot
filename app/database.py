@@ -1,6 +1,6 @@
 from google.genai import types
 from supabase import create_client, Client
-from config import SUPABASE_URL, SUPABASE_SECRET_KEY, MAX_HISTORY_MESSAGES
+from app.config import SUPABASE_URL, SUPABASE_SECRET_KEY, MAX_HISTORY_MESSAGES
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
 

@@ -1,8 +1,8 @@
 import logging
 from google import genai
 from google.genai import types
-from config import GEMINI_API_KEY, SYSTEM_INSTRUCTION
-from database import save_message, get_history
+from app.config import GEMINI_API_KEY, SYSTEM_INSTRUCTION
+from app.database import save_message, get_history
 
 logger = logging.getLogger(__name__)
 

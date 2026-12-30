@@ -4,19 +4,19 @@ from collections import defaultdict
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import PlainTextResponse
 
-from config import (
+from app.config import (
     VERIFY_TOKEN,
     ADMIN_WHATSAPP_NUMBER,
     RATE_LIMIT_MAX_MESSAGES,
     RATE_LIMIT_WINDOW_SECONDS,
 )
-from database import (
+from app.database import (
     init_db,
     save_booking,
     save_driver_registration,
     clear_history,
 )
-from whatsapp import (
+from app.whatsapp import (
     verify_meta_signature,
     send_whatsapp_message,
     send_whatsapp_buttons,

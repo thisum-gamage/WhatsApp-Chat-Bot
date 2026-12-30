@@ -3,7 +3,7 @@ import hmac
 import hashlib
 import logging
 
-from config import META_APP_SECRET, WHATSAPP_TOKEN, PHONE_NUMBER_ID
+from app.config import META_APP_SECRET, WHATSAPP_TOKEN, PHONE_NUMBER_ID
 
 logger = logging.getLogger(__name__)
 
