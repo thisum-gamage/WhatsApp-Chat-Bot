@@ -25,6 +25,25 @@ Deployed on a **Microsoft Azure Ubuntu VM**, with **Caddy** handling reverse pro
 ## 📁 Project Structure
 
 <!-- TREE_START -->
+```text
+├── .env.example
+├── .gitignore
+├── README.md
+├── requirements.txt
+│   ├── .github/
+│   │   ├── workflows/
+│   │   │   ├── deploy.yml
+│   │   │   ├── update-readme.yml
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── ai_service.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── main.py
+│   │   ├── whatsapp.py
+│   ├── scripts/
+│   │   ├── send_test.py
+```
 <!-- TREE_END -->
 
 ## 🏗️ Architecture
