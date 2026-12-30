@@ -9,6 +9,7 @@ from app.config import (
     ADMIN_WHATSAPP_NUMBER,
     RATE_LIMIT_MAX_MESSAGES,
     RATE_LIMIT_WINDOW_SECONDS,
+    PHONE_NUMBER_ID,
 )
 from app.database import (
     init_db,
@@ -159,7 +160,17 @@ async def receive_webhook(request: Request):
     data = await request.json()
 
     try:
-        message = data["entry"][0]["changes"][0]["value"]["messages"][0]
+        value = data["entry"][0]["changes"][0]["value"]
+
+        incoming_phone_id = value.get("metadata", {}).get("phone_number_id")
+
+        if incoming_phone_id and incoming_phone_id != PHONE_NUMBER_ID:
+            logger.info(
+                "Ignoring webhook from non-production phone ID: %s", incoming_phone_id
+            )
+            return {"status": "ignored"}
+
+        message = value["messages"][0]
         sender = message["from"]
         msg_type = message["type"]
 
