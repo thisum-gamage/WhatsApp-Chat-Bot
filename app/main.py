@@ -1,6 +1,8 @@
+import json
 import logging
 import time
 from collections import defaultdict
+from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import PlainTextResponse
 
@@ -21,6 +23,7 @@ from app.whatsapp import (
     verify_meta_signature,
     send_whatsapp_message,
     send_whatsapp_buttons,
+    send_whatsapp_custom_buttons,
 )
 from app.ai_service import get_ai_reply
 
@@ -29,26 +32,11 @@ app = FastAPI()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 user_request_times = defaultdict(list)
-
 user_states = {}
 
-BOOKING_STEPS = [
-    ("parent_name", "1/5 Please enter the *Parent Name*:"),
-    ("phone", "2/5 Please enter your *Phone Number* (e.g., 07XXXXXXXX):"),
-    ("school", "3/5 Please enter the *School Name*:"),
-    ("location", "4/5 Please enter your *Pickup Location*:"),
-    ("vehicle", "5/5 Please enter *Vehicle Type* (School Van / School Bus):"),
-]
-
-DRIVER_STEPS = [
-    ("full_name", "1/7 Please enter your *Full Name*:"),
-    ("email", "2/7 Please enter your *Email Address*:"),
-    ("phone", "3/7 Please enter your *Phone Number*:"),
-    ("vehicle_type", "4/7 Please enter *Vehicle Type* (School Van / Bus / Car):"),
-    ("vehicle_number", "5/7 Please enter your *Vehicle Registration Number*:"),
-    ("service_area", "6/7 Please enter your *Service Area*:"),
-    ("experience", "7/7 Please enter your *Driving Experience* (e.g., 2-5 years):"),
-]
+FORMS_PATH = Path(__file__).parent / "forms.json"
+with open(FORMS_PATH, "r", encoding="utf-8") as f:
+    FORMS = json.load(f)
 
 
 def is_rate_limited(sender: str) -> bool:
@@ -66,70 +54,74 @@ def is_rate_limited(sender: str) -> bool:
     return False
 
 
-def handle_form_step(sender: str, text: str) -> bool:
-    """Returns True if the user is inside an active form flow."""
+def send_form_step(sender: str, flow: str, step_idx: int) -> None:
+    """Sends a text prompt or button prompt with a progress bar."""
+    form = FORMS[flow]
+    steps = form["steps"]
+    step = steps[step_idx]
+    total = len(steps)
+    filled = step_idx + 1
+    bar = "▰" * filled + "▱" * (total - filled)
+
+    body = (
+        f"*{form['title']}*\n"
+        f"{bar} Step {filled} of {total}\n\n"
+        f"{step['prompt']}\n\n"
+        "_(Type *cancel* anytime to stop)_"
+    )
+
+    if step["type"] == "buttons":
+        buttons = [(f"form_opt:{opt}", opt) for opt in step["options"]]
+        send_whatsapp_custom_buttons(sender, body, buttons)
+    else:
+        send_whatsapp_message(sender, body)
+
+
+def send_confirmation_card(sender: str, flow: str, data: dict) -> None:
+    """Builds and sends a summary card with Confirm / Cancel buttons."""
+    form = FORMS[flow]
+    lines = [f"📋 *Please confirm your details ({form['title']}):*\n"]
+    for step in form["steps"]:
+        val = data.get(step["field"], "-")
+        lines.append(f"• *{step['label']}:* {val}")
+
+    send_whatsapp_custom_buttons(
+        sender,
+        "\n".join(lines),
+        [("btn_confirm_form", "✅ Confirm"), ("btn_cancel_form", "❌ Cancel")],
+    )
+
+
+def advance_form(sender: str, value: str) -> None:
+    """Saves the current answer and moves to the next step or confirmation."""
     state = user_states.get(sender)
     if not state:
-        return False
+        return
 
     flow = state["flow"]
-    steps = BOOKING_STEPS if flow == "booking" else DRIVER_STEPS
+    steps = FORMS[flow]["steps"]
     step_idx = state["step"]
-    field_name, _ = steps[step_idx]
+    field_name = steps[step_idx]["field"]
 
-    state["data"][field_name] = text.strip()
+    state["data"][field_name] = value.strip()
     next_step = step_idx + 1
 
     if next_step < len(steps):
         state["step"] = next_step
-        _, next_prompt = steps[next_step]
-        send_whatsapp_message(
-            sender,
-            f"{next_prompt}\n\n_(Type *cancel* anytime to stop)_",
-        )
-        return True
-
-    data = state["data"]
-    user_states.pop(sender, None)
-
-    if flow == "booking":
-        save_booking(sender, data)
-        send_whatsapp_message(
-            sender,
-            "✅ *Booking request submitted!*\nOur team will review it and contact you soon. Thank you for choosing School Service Sri Lanka! 🚐",
-        )
-        admin_msg = (
-            "🆕 *New School Transport Booking*\n"
-            f"Parent: {data.get('parent_name')}\n"
-            f"Phone: {data.get('phone')}\n"
-            f"School: {data.get('school')}\n"
-            f"Location: {data.get('location')}\n"
-            f"Vehicle: {data.get('vehicle')}\n"
-            f"WhatsApp: +{sender}"
-        )
+        send_form_step(sender, flow, next_step)
     else:
-        save_driver_registration(sender, data)
-        send_whatsapp_message(
-            sender,
-            "✅ *Driver registration submitted!*\nOur team will review your application and contact you soon. Thank you! 👨‍✈️",
-        )
-        admin_msg = (
-            "🆕 *New Driver Registration*\n"
-            f"Name: {data.get('full_name')}\n"
-            f"Email: {data.get('email')}\n"
-            f"Phone: {data.get('phone')}\n"
-            f"Vehicle: {data.get('vehicle_type')} ({data.get('vehicle_number')})\n"
-            f"Area: {data.get('service_area')}\n"
-            f"Experience: {data.get('experience')}\n"
-            f"WhatsApp: +{sender}"
-        )
+        state["status"] = "confirming"
+        send_confirmation_card(sender, flow, state["data"])
 
-    if ADMIN_WHATSAPP_NUMBER:
-        try:
-            send_whatsapp_message(ADMIN_WHATSAPP_NUMBER, admin_msg)
-        except Exception as e:
-            logger.error("Failed to send admin notification: %s", e)
-    return True
+
+def start_form(sender: str, flow: str) -> None:
+    user_states[sender] = {
+        "flow": flow,
+        "step": 0,
+        "data": {},
+        "status": "filling",
+    }
+    send_form_step(sender, flow, 0)
 
 
 init_db()
@@ -165,7 +157,6 @@ async def receive_webhook(request: Request):
 
     try:
         value = data["entry"][0]["changes"][0]["value"]
-
         incoming_phone_id = value.get("metadata", {}).get("phone_number_id")
 
         if incoming_phone_id and incoming_phone_id != PHONE_NUMBER_ID:
@@ -205,8 +196,28 @@ async def receive_webhook(request: Request):
                     sender, "Chat memory cleared! How can I help you? 😊"
                 )
 
-            elif handle_form_step(sender, text):
-                pass
+            elif sender in user_states:
+                state = user_states[sender]
+                if state.get("status") == "confirming":
+                    send_whatsapp_custom_buttons(
+                        sender,
+                        "Please tap *Confirm* or *Cancel* below to finish. 😊",
+                        [
+                            ("btn_confirm_form", "✅ Confirm"),
+                            ("btn_cancel_form", "❌ Cancel"),
+                        ],
+                    )
+                else:
+                    current_step = FORMS[state["flow"]]["steps"][state["step"]]
+                    if current_step["type"] == "buttons":
+                        buttons = [
+                            (f"form_opt:{opt}", opt) for opt in current_step["options"]
+                        ]
+                        send_whatsapp_custom_buttons(
+                            sender, "Please tap one of the buttons below. 😊", buttons
+                        )
+                    else:
+                        advance_form(sender, text)
 
             else:
                 ai_reply = get_ai_reply(sender, text)
@@ -217,19 +228,57 @@ async def receive_webhook(request: Request):
             logger.info("Button clicked | Sender: %s | ID: %s", sender, button_id)
 
             if button_id == "btn_book":
-                user_states[sender] = {"flow": "booking", "step": 0, "data": {}}
-                _, first_prompt = BOOKING_STEPS[0]
-                send_whatsapp_message(
-                    sender,
-                    f"Let's book your school transport! 🚐\n\n{first_prompt}\n\n_(Type *cancel* anytime to stop)_",
-                )
+                start_form(sender, "booking")
 
             elif button_id == "btn_driver":
-                user_states[sender] = {"flow": "driver", "step": 0, "data": {}}
-                _, first_prompt = DRIVER_STEPS[0]
+                start_form(sender, "driver")
+
+            elif button_id.startswith("form_opt:"):
+                selected = button_id.split("form_opt:", 1)[1]
+                advance_form(sender, selected)
+
+            elif button_id == "btn_confirm_form":
+                state = user_states.pop(sender, None)
+                if not state or state.get("status") != "confirming":
+                    send_whatsapp_message(
+                        sender, "No pending submission found. Type *menu* to start! 😊"
+                    )
+                else:
+                    flow = state["flow"]
+                    form_data = state["data"]
+
+                    if flow == "booking":
+                        save_booking(sender, form_data)
+                        send_whatsapp_message(
+                            sender,
+                            "✅ *Booking request submitted!*\nOur team will review it and contact you soon. Thank you for choosing School Service Sri Lanka! 🚐",
+                        )
+                    else:
+                        save_driver_registration(sender, form_data)
+                        send_whatsapp_message(
+                            sender,
+                            "✅ *Driver registration submitted!*\nOur team will review your application and contact you soon. Thank you! 👨‍✈️",
+                        )
+
+                    title = FORMS[flow]["title"]
+                    admin_lines = [f"🆕 *{title}*"]
+                    for step in FORMS[flow]["steps"]:
+                        admin_lines.append(
+                            f"{step['label']}: {form_data.get(step['field'], '-')}"
+                        )
+                    admin_lines.append(f"WhatsApp: +{sender}")
+                    admin_msg = "\n".join(admin_lines)
+
+                    if ADMIN_WHATSAPP_NUMBER:
+                        try:
+                            send_whatsapp_message(ADMIN_WHATSAPP_NUMBER, admin_msg)
+                        except Exception as e:
+                            logger.error("Failed to send admin notification: %s", e)
+
+            elif button_id == "btn_cancel_form":
+                user_states.pop(sender, None)
                 send_whatsapp_message(
-                    sender,
-                    f"Join School Service Sri Lanka! 👨‍✈️\n\n{first_prompt}\n\n_(Type *cancel* anytime to stop)_",
+                    sender, "Cancelled! Type *menu* anytime to start again. 😊"
                 )
 
             elif button_id == "btn_contact":

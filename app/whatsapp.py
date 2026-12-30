@@ -85,3 +85,35 @@ def send_whatsapp_buttons(to_number: str):
 
     response = requests.post(url, headers=headers, json=payload, timeout=10)
     logger.info("Button Status: %s | %s", response.status_code, response.text)
+
+
+def send_whatsapp_custom_buttons(
+    to: str, body_text: str, buttons: list[tuple[str, str]]
+) -> None:
+    """
+    buttons: list of (button_id, button_title) tuples (max 3 buttons, title max 20 chars)
+    """
+    url = f"https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages"
+
+    headers = {
+        "Authorization": f"Bearer {WHATSAPP_TOKEN}",
+        "Content-Type": "application/json",
+    }
+
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to,
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {"text": body_text},
+            "action": {
+                "buttons": [
+                    {"type": "reply", "reply": {"id": btn_id, "title": btn_title}}
+                    for btn_id, btn_title in buttons
+                ]
+            },
+        },
+    }
+    response = requests.post(url, headers=headers, json=payload, timeout=10)
+    logger.info("Custom Button Status: %s | %s", response.status_code, response.text)

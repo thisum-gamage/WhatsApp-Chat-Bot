@@ -1,0 +1,98 @@
+{
+  "booking": {
+    "title": "🚐 School Transport Booking",
+    "steps": [
+      {
+        "field": "parent_name",
+        "label": "Parent",
+        "type": "text",
+        "prompt": "Please enter the *Parent Name*:"
+      },
+      {
+        "field": "phone",
+        "label": "Phone",
+        "type": "text",
+        "prompt": "Please enter your *Phone Number* (e.g., `07XXXXXXXX`):"
+      },
+      {
+        "field": "school",
+        "label": "School",
+        "type": "text",
+        "prompt": "Please enter the *School Name*:"
+      },
+      {
+        "field": "location",
+        "label": "Pickup",
+        "type": "text",
+        "prompt": "Please enter your *Pickup Location*:"
+      },
+      {
+        "field": "vehicle",
+        "label": "Vehicle",
+        "type": "buttons",
+        "prompt": "Please select the *Vehicle Type*:",
+        "options": [
+          "School Van",
+          "School Bus"
+        ]
+      }
+    ]
+  },
+  "driver": {
+    "title": "👨‍✈️ Driver Registration",
+    "steps": [
+      {
+        "field": "full_name",
+        "label": "Name",
+        "type": "text",
+        "prompt": "Please enter your *Full Name*:"
+      },
+      {
+        "field": "email",
+        "label": "Email",
+        "type": "text",
+        "prompt": "Please enter your *Email Address*:"
+      },
+      {
+        "field": "phone",
+        "label": "Phone",
+        "type": "text",
+        "prompt": "Please enter your *Phone Number*:"
+      },
+      {
+        "field": "vehicle_type",
+        "label": "Vehicle Type",
+        "type": "buttons",
+        "prompt": "Please select your *Vehicle Type*:",
+        "options": [
+          "School Van",
+          "School Bus",
+          "Car"
+        ]
+      },
+      {
+        "field": "vehicle_number",
+        "label": "Vehicle No",
+        "type": "text",
+        "prompt": "Please enter your *Vehicle Registration Number*:"
+      },
+      {
+        "field": "service_area",
+        "label": "Area",
+        "type": "text",
+        "prompt": "Please enter your *Service Area*:"
+      },
+      {
+        "field": "experience",
+        "label": "Experience",
+        "type": "buttons",
+        "prompt": "Please select your *Driving Experience*:",
+        "options": [
+          "0-2 years",
+          "2-5 years",
+          "5+ years"
+        ]
+      }
+    ]
+  }
+}
