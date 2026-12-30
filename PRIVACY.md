@@ -1,0 +1,1 @@
+School Service Sri Lanka WhatsApp Bot collects messages and booking details solely to process school transport inquiries and bookings. Data is not sold or shared with third parties. To delete your data, contact sinethudantha527@gmail.com.
