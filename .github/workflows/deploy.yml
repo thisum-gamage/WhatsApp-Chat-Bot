@@ -5,9 +5,9 @@ on:
     branches:
       - main
     paths-ignore:
-      - 'README.md'
-      - '.gitignore'
-      - '.github/workflows/update-readme.yml'
+      - "README.md"
+      - ".gitignore"
+      - ".github/workflows/update-readme.yml"
 
 jobs:
   deploy:
