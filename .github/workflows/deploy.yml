@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'README.md'
+      - '.gitignore'
+      - '.github/workflows/update-readme.yml'
 
 jobs:
   deploy:
@@ -17,9 +21,11 @@ jobs:
           username: ${{ secrets.VM_USER }}
           key: ${{ secrets.VM_SSH_KEY }}
           script: |
+            set -e
             cd ~/WhatsApp-Chat-Bot
             git pull origin main
             source venv/bin/activate
             pip install -r requirements.txt --quiet
             sudo systemctl restart whatsapp-bot
-            sudo systemctl is-active whatsapp-bot
+            sleep 2
+            sudo systemctl is-active --quiet whatsapp-bot
