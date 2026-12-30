@@ -62,7 +62,7 @@ def send_whatsapp_buttons(to_number: str):
         "interactive": {
             "type": "button",
             "body": {
-                "text": "Welcome to School Service Sri Lanka! 🚐\nSafe & reliable school transport in Galle. How can we help you?"
+                "text": "Welcome to School Service Sri Lanka! 🚐\nSafe & reliable school transport & long-distance trips in Galle. How can we help you?"
             },
             "action": {
                 "buttons": [

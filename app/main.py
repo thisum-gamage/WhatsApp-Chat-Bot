@@ -16,6 +16,7 @@ from app.config import (
 from app.database import (
     init_db,
     save_booking,
+    save_trip_booking,
     save_driver_registration,
     clear_history,
 )
@@ -228,7 +229,20 @@ async def receive_webhook(request: Request):
             logger.info("Button clicked | Sender: %s | ID: %s", sender, button_id)
 
             if button_id == "btn_book":
+                send_whatsapp_custom_buttons(
+                    sender,
+                    "What would you like to book? 😊",
+                    [
+                        ("btn_book_school", "🏫 School Transport"),
+                        ("btn_book_trip", "🗺️ Trip / Hire"),
+                    ],
+                )
+
+            elif button_id == "btn_book_school":
                 start_form(sender, "booking")
+
+            elif button_id == "btn_book_trip":
+                start_form(sender, "trip")
 
             elif button_id == "btn_driver":
                 start_form(sender, "driver")
@@ -253,6 +267,14 @@ async def receive_webhook(request: Request):
                             sender,
                             "✅ *Booking request submitted!*\nOur team will review it and contact you soon. Thank you for choosing School Service Sri Lanka! 🚐",
                         )
+
+                    elif flow == "trip":
+                        save_trip_booking(sender, form_data)
+                        send_whatsapp_message(
+                            sender,
+                            "✅ *Trip / Hire request submitted!*\nOur team will check availability and contact you soon. Thank you! 🗺️",
+                        )
+
                     else:
                         save_driver_registration(sender, form_data)
                         send_whatsapp_message(

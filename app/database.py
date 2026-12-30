@@ -22,6 +22,20 @@ def save_booking(sender: str, data: dict):
     ).execute()
 
 
+def save_trip_booking(whatsapp_number: str, data: dict) -> None:
+    supabase.table("trip_bookings").insert(
+        {
+            "whatsapp_number": whatsapp_number,
+            "customer_name": data.get("customer_name"),
+            "phone": data.get("phone"),
+            "pickup_location": data.get("pickup_location"),
+            "destination": data.get("destination"),
+            "trip_date": data.get("trip_date"),
+            "vehicle": data.get("vehicle"),
+        }
+    ).execute()
+
+
 def save_driver_registration(sender: str, data: dict):
     supabase.table("driver_registrations").insert(
         {

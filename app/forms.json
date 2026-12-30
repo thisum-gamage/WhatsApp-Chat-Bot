@@ -38,6 +38,7 @@
       }
     ]
   },
+
   "driver": {
     "title": "👨‍✈️ Driver Registration",
     "steps": [
@@ -91,6 +92,53 @@
           "0-2 years",
           "2-5 years",
           "5+ years"
+        ]
+      }
+    ]
+  },
+
+  "trip": {
+    "title": "🗺️ Trip / Long Distance Hire",
+    "steps": [
+      {
+        "field": "customer_name",
+        "label": "Name",
+        "type": "text",
+        "prompt": "Please enter your *Name*:"
+      },
+      {
+        "field": "phone",
+        "label": "Phone",
+        "type": "text",
+        "prompt": "Please enter your *Phone Number* (e.g., `07XXXXXXXX`):"
+      },
+      {
+        "field": "pickup_location",
+        "label": "Pickup",
+        "type": "text",
+        "prompt": "Please enter your *Pickup Location*:"
+      },
+      {
+        "field": "destination",
+        "label": "Destination",
+        "type": "text",
+        "prompt": "Where are you planning to go? (*Destination*):"
+      },
+      {
+        "field": "trip_date",
+        "label": "Date",
+        "type": "text",
+        "prompt": "Please enter the *Trip Date* (e.g., `2027-01-15`):"
+      },
+      {
+        "field": "vehicle",
+        "label": "Vehicle",
+        "type": "buttons",
+        "prompt": "Please select the *Vehicle Type*:",
+        "options": [
+          "Car",
+          "Van (KDH)",
+          "Bus"
         ]
       }
     ]
