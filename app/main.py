@@ -124,7 +124,11 @@ def handle_form_step(sender: str, text: str) -> bool:
             f"WhatsApp: +{sender}"
         )
 
-    send_whatsapp_message(ADMIN_WHATSAPP_NUMBER, admin_msg)
+    if ADMIN_WHATSAPP_NUMBER:
+        try:
+            send_whatsapp_message(ADMIN_WHATSAPP_NUMBER, admin_msg)
+        except Exception as e:
+            logger.error("Failed to send admin notification: %s", e)
     return True
 
 
