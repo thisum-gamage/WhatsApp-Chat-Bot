@@ -1,39 +1,87 @@
+
 {
   "booking": {
     "title": "🚐 School Transport Booking",
     "steps": [
       {
         "field": "parent_name",
-        "label": "Parent",
+        "label": "Parent Name",
         "type": "text",
-        "prompt": "Please enter the *Parent Name*:"
+        "prompt": "👋 Let's start with your details.\n\nWhat is the *parent or guardian's name*?"
       },
       {
         "field": "phone",
-        "label": "Phone",
+        "label": "Contact Number",
         "type": "text",
-        "prompt": "Please enter your *Phone Number* (e.g., `07XXXXXXXX`):"
+        "prompt": "📱 What's the best mobile number to reach you?\n\nPlease enter your number (e.g. `0771234567`)."
       },
       {
         "field": "school",
         "label": "School",
         "type": "text",
-        "prompt": "Please enter the *School Name*:"
+        "prompt": "🏫 Which school will your child be attending?\n\nPlease enter the school name."
       },
       {
         "field": "location",
-        "label": "Pickup",
+        "label": "Pickup Location",
         "type": "text",
-        "prompt": "Please enter your *Pickup Location*:"
+        "prompt": "📍 Where should we pick up your child?\n\nPlease enter your pickup area or location (e.g. Galle, Karapitiya)."
       },
       {
         "field": "vehicle",
-        "label": "Vehicle",
+        "label": "Vehicle Type",
         "type": "buttons",
-        "prompt": "Please select the *Vehicle Type*:",
+        "prompt": "🚐 Which type of school transport would you prefer?",
         "options": [
           "School Van",
           "School Bus"
+        ]
+      }
+    ]
+  },
+
+  "trip": {
+    "title": "🗺️ Trip / Vehicle Hire",
+    "steps": [
+      {
+        "field": "customer_name",
+        "label": "Customer Name",
+        "type": "text",
+        "prompt": "👋 Let's arrange your trip!\n\nMay I know your name?"
+      },
+      {
+        "field": "phone",
+        "label": "Contact Number",
+        "type": "text",
+        "prompt": "📱 What's your contact number?\n\nWe'll use this to discuss your trip and availability.\n\nExample: `0771234567`"
+      },
+      {
+        "field": "pickup_location",
+        "label": "Pickup Location",
+        "type": "text",
+        "prompt": "📍 Where would you like to start your journey?\n\nPlease enter your pickup location."
+      },
+      {
+        "field": "destination",
+        "label": "Destination",
+        "type": "text",
+        "prompt": "🗺️ Where are you planning to go?\n\nPlease enter your destination."
+      },
+      {
+        "field": "trip_date",
+        "label": "Travel Date",
+        "type": "text",
+        "prompt": "📅 When would you like to travel?\n\nPlease enter your preferred date in `DD/MM/YYYY` format.\n\nExample: `15/01/2027`"
+      },
+      {
+        "field": "vehicle",
+        "label": "Vehicle Type",
+        "type": "buttons",
+        "prompt": "🚘 What type of vehicle would you prefer?",
+        "options": [
+          "Car",
+          "Van (KDH)",
+          "Bus"
         ]
       }
     ]
@@ -44,27 +92,27 @@
     "steps": [
       {
         "field": "full_name",
-        "label": "Name",
+        "label": "Full Name",
         "type": "text",
-        "prompt": "Please enter your *Full Name*:"
+        "prompt": "👋 Interested in joining our team?\n\nLet's get to know you first.\n\nPlease enter your full name."
       },
       {
         "field": "email",
-        "label": "Email",
+        "label": "Email Address",
         "type": "text",
-        "prompt": "Please enter your *Email Address*:"
+        "prompt": "📧 What's your email address?\n\nWe'll use this if we need to contact you by email."
       },
       {
         "field": "phone",
-        "label": "Phone",
+        "label": "Contact Number",
         "type": "text",
-        "prompt": "Please enter your *Phone Number*:"
+        "prompt": "📱 Please enter your mobile number.\n\nExample: `0771234567`"
       },
       {
         "field": "vehicle_type",
         "label": "Vehicle Type",
         "type": "buttons",
-        "prompt": "Please select your *Vehicle Type*:",
+        "prompt": "🚘 What type of vehicle do you have?",
         "options": [
           "School Van",
           "School Bus",
@@ -73,72 +121,25 @@
       },
       {
         "field": "vehicle_number",
-        "label": "Vehicle No",
+        "label": "Vehicle Registration",
         "type": "text",
-        "prompt": "Please enter your *Vehicle Registration Number*:"
+        "prompt": "🔢 Please enter your vehicle registration number.\n\nExample: `ABC-1234`"
       },
       {
         "field": "service_area",
-        "label": "Area",
+        "label": "Service Area",
         "type": "text",
-        "prompt": "Please enter your *Service Area*:"
+        "prompt": "📍 Which area would you prefer to provide your transport services in?\n\nExample: Galle, Unawatuna, Karapitiya."
       },
       {
         "field": "experience",
-        "label": "Experience",
+        "label": "Driving Experience",
         "type": "buttons",
-        "prompt": "Please select your *Driving Experience*:",
+        "prompt": "🛣️ How many years of driving experience do you have?",
         "options": [
           "0-2 years",
           "2-5 years",
           "5+ years"
-        ]
-      }
-    ]
-  },
-
-  "trip": {
-    "title": "🗺️ Trip / Long Distance Hire",
-    "steps": [
-      {
-        "field": "customer_name",
-        "label": "Name",
-        "type": "text",
-        "prompt": "Please enter your *Name*:"
-      },
-      {
-        "field": "phone",
-        "label": "Phone",
-        "type": "text",
-        "prompt": "Please enter your *Phone Number* (e.g., `07XXXXXXXX`):"
-      },
-      {
-        "field": "pickup_location",
-        "label": "Pickup",
-        "type": "text",
-        "prompt": "Please enter your *Pickup Location*:"
-      },
-      {
-        "field": "destination",
-        "label": "Destination",
-        "type": "text",
-        "prompt": "Where are you planning to go? (*Destination*):"
-      },
-      {
-        "field": "trip_date",
-        "label": "Date",
-        "type": "text",
-        "prompt": "Please enter the *Trip Date* (e.g., `2027-01-15`):"
-      },
-      {
-        "field": "vehicle",
-        "label": "Vehicle",
-        "type": "buttons",
-        "prompt": "Please select the *Vehicle Type*:",
-        "options": [
-          "Car",
-          "Van (KDH)",
-          "Bus"
         ]
       }
     ]

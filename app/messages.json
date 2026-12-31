@@ -1,24 +1,25 @@
+
 {
   "main_menu": {
-    "text": "Welcome to School Service Sri Lanka! 🚐\nSafe & reliable school transport & long-distance trips in Galle. How can we help you?",
+    "text": "ආයුබෝවන්! 👋\n\nWelcome to *School Service Sri Lanka* 🚐\n\nYour local transport service in Galle.\n\nWhether you need school transport, a vehicle for your next trip, or want to join our team, we're happy to help!\n\n*How can we help you today?*",
     "buttons": [
       {
         "id": "btn_book",
-        "title": "Book Transport 🚐"
+        "title": "🚐 Book Transport"
       },
       {
         "id": "btn_driver",
-        "title": "Join as Driver 👨‍✈️"
+        "title": "👨‍✈️ Join as Driver"
       },
       {
         "id": "btn_contact",
-        "title": "Contact & Info 📞"
+        "title": "📞 Contact Us"
       }
     ]
   },
 
   "book_menu": {
-    "text": "What would you like to book? 😊",
+    "text": "Great! 😊 What kind of transport are you looking for?",
     "buttons": [
       {
         "id": "btn_book_school",
@@ -31,20 +32,23 @@
     ]
   },
 
-  "contact_info": "📞 *Contact School Service Sri Lanka*\n\n• Phone: +94 77 6143086\n• WhatsApp: https://wa.me/94775198182\n• Email: sinethudantha527@gmail.com\n• Area: Currently available only in Galle\n• Live GPS Tracking: Coming Soon 📍",
+  "contact_info": "📞 *School Service Sri Lanka*\n\nWe're happy to hear from you!\n\n📱 *Phone:* +94 77 6143086\n💬 *WhatsApp:* https://wa.me/94775198182\n📧 *Email:* sinethudantha527@gmail.com\n📍 *Service Area:* Galle, Sri Lanka\n\n📍 *Live GPS Tracking:* Coming Soon!\n\nHave a question? Just send us a message. 😊",
 
   "success": {
-    "booking": "✅ *Booking request submitted!*\nOur team will review it and contact you soon. Thank you for choosing School Service Sri Lanka! 🚐",
-    "trip": "✅ *Trip / Hire request submitted!*\nOur team will check availability and contact you soon. Thank you! 🗺️",
-    "driver": "✅ *Driver registration submitted!*\nOur team will review your application and contact you soon. Thank you! 👨‍✈️"
+    "booking": "🎉 *Your school transport request has been received!*\n\nThank you for choosing School Service Sri Lanka.\n\nOur team will review your details and contact you to discuss availability and arrangements.\n\nWe look forward to helping you! 🚐",
+    "trip": "🎉 *Your trip request has been received!*\n\nThanks for considering School Service Sri Lanka for your journey.\n\nOur team will check vehicle availability and contact you to discuss the arrangements.\n\nHave a great trip ahead! 🗺️",
+    "driver": "🎉 *Your driver registration has been received!*\n\nThank you for your interest in joining our team.\n\nOur team will review your information and get in touch with you regarding the next steps.\n\nWe appreciate your interest! 👨‍✈️"
   },
-  
+
   "system": {
-    "cancelled": "Cancelled! Type *menu* anytime to start again. 😊",
-    "memory_cleared": "Chat memory cleared! How can I help you? 😊",
-    "no_pending": "No pending submission found. Type *menu* to start! 😊",
-    "tap_confirm_cancel": "Please tap *Confirm* or *Cancel* below to finish. 😊",
-    "tap_option": "Please tap one of the buttons below. 😊",
-    "cancel_hint": "_(Type *cancel* anytime to stop)_"
+    "cancelled": "Your current request has been cancelled. 😊\n\nNo information from this request will be submitted.\n\nWhenever you're ready, type *menu* to start again. 🚐",
+    "memory_cleared": "Your conversation has been reset. 😊\n\nHow can we help you today?\n\nType *menu* to see our services.",
+    "no_pending": "There isn't an active request to confirm.\n\nType *menu* to explore our services. 😊",
+    "tap_confirm_cancel": "Almost there! 😊\n\nPlease use the buttons below to confirm or cancel your request.",
+    "tap_option": "Please select one of the available options using the buttons below. 😊",
+    "cancel_hint": "_💡 You can type *cancel* anytime to stop this request._",
+    "invalid_input": "Sorry, I couldn't understand that. 😊\n\nPlease try again or type *cancel* to stop your request.",
+    "general_error": "Sorry, something went wrong while processing your request. 😕\n\nPlease try again in a moment or contact our team for assistance.",
+    "thank_you": "Thank you for contacting School Service Sri Lanka! ❤️\n\nWe're always happy to help."
   }
 }
