@@ -46,47 +46,6 @@ def send_whatsapp_message(to_number: str, message_text: str):
     logger.info("Reply Status: %s | %s", response.status_code, response.text)
 
 
-def send_whatsapp_buttons(to_number: str):
-
-    url = f"https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages"
-
-    headers = {
-        "Authorization": f"Bearer {WHATSAPP_TOKEN}",
-        "Content-Type": "application/json",
-    }
-
-    payload = {
-        "messaging_product": "whatsapp",
-        "to": to_number,
-        "type": "interactive",
-        "interactive": {
-            "type": "button",
-            "body": {
-                "text": "Welcome to School Service Sri Lanka! 🚐\nSafe & reliable school transport & long-distance trips in Galle. How can we help you?"
-            },
-            "action": {
-                "buttons": [
-                    {
-                        "type": "reply",
-                        "reply": {"id": "btn_book", "title": "Book Transport 🚐"},
-                    },
-                    {
-                        "type": "reply",
-                        "reply": {"id": "btn_driver", "title": "Join as Driver 👨‍✈️"},
-                    },
-                    {
-                        "type": "reply",
-                        "reply": {"id": "btn_contact", "title": "Contact & Info 📞"},
-                    },
-                ]
-            },
-        },
-    }
-
-    response = requests.post(url, headers=headers, json=payload, timeout=10)
-    logger.info("Button Status: %s | %s", response.status_code, response.text)
-
-
 def send_whatsapp_custom_buttons(
     to: str, body_text: str, buttons: list[tuple[str, str]]
 ) -> None:
@@ -117,3 +76,43 @@ def send_whatsapp_custom_buttons(
     }
     response = requests.post(url, headers=headers, json=payload, timeout=10)
     logger.info("Custom Button Status: %s | %s", response.status_code, response.text)
+
+
+def send_whatsapp_list(
+    to: str,
+    body_text: str,
+    button_text: str,
+    section_title: str,
+    rows: list[tuple[str, str]],
+) -> None:
+    """
+    rows: list of (row_id, row_title) tuples (max 10 rows, title max 24 chars)
+    """
+    url = f"https://graph.facebook.com/v25.0/{PHONE_NUMBER_ID}/messages"
+    headers = {
+        "Authorization": f"Bearer {WHATSAPP_TOKEN}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to,
+        "type": "interactive",
+        "interactive": {
+            "type": "list",
+            "body": {"text": body_text},
+            "action": {
+                "button": button_text[:20],
+                "sections": [
+                    {
+                        "title": section_title[:24],
+                        "rows": [
+                            {"id": row_id, "title": row_title[:24]}
+                            for row_id, row_title in rows[:10]
+                        ],
+                    }
+                ],
+            },
+        },
+    }
+    response = requests.post(url, headers=headers, json=payload, timeout=10)
+    logger.info("List Status: %s | %s", response.status_code, response.text)
