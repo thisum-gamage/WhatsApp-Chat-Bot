@@ -30,6 +30,12 @@ from app.whatsapp import (
 )
 from app.ai_service import get_ai_reply
 
+from app.sheets import (
+    append_booking_to_sheet,
+    append_trip_to_sheet,
+    append_driver_to_sheet,
+)
+
 app = FastAPI()
 
 logging.basicConfig(level=logging.INFO)
@@ -399,12 +405,15 @@ async def receive_webhook(request: Request):
 
                     if flow == "booking":
                         save_booking(sender, form_data)
+                        append_booking_to_sheet(sender, form_data)
 
                     elif flow == "trip":
                         save_trip_booking(sender, form_data)
+                        append_trip_to_sheet(sender, form_data)
 
                     else:
                         save_driver_registration(sender, form_data)
+                        append_driver_to_sheet(sender, form_data)
 
                     send_whatsapp_message(sender, MESSAGES["success"][flow])
 
