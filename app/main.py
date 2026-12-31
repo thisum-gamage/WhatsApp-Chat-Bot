@@ -279,10 +279,20 @@ async def receive_webhook(request: Request):
                     admin_msg = "\n".join(admin_lines)
 
                     if ADMIN_WHATSAPP_NUMBER:
-                        try:
-                            send_whatsapp_message(ADMIN_WHATSAPP_NUMBER, admin_msg)
-                        except Exception as e:
-                            logger.error("Failed to send admin notification: %s", e)
+                        admin_numbers = [
+                            num.strip()
+                            for num in ADMIN_WHATSAPP_NUMBER.split(",")
+                            if num.strip()
+                        ]
+                        for admin_num in admin_numbers:
+                            try:
+                                send_whatsapp_message(admin_num, admin_msg)
+                            except Exception as e:
+                                logger.error(
+                                    "Failed to send admin notification to %s: %s",
+                                    admin_num,
+                                    e,
+                                )
 
             elif button_id == "btn_cancel_form":
                 user_states.pop(sender, None)
