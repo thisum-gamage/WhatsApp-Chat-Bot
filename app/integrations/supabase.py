@@ -1,5 +1,4 @@
 import logging
-from google.genai import types
 from supabase import create_client, Client
 
 from app.config import SUPABASE_URL, SUPABASE_SECRET_KEY, MAX_HISTORY_MESSAGES
@@ -69,7 +68,8 @@ def save_message(sender: str, role: str, content: str) -> None:
     ).execute()
 
 
-def get_history(sender: str, limit: int = MAX_HISTORY_MESSAGES) -> list[types.Content]:
+def get_history(sender: str, limit: int = MAX_HISTORY_MESSAGES) -> list[dict]:
+    """Fetch recent chat history rows from Supabase."""
 
     res = (
         supabase.table("messages")
@@ -79,14 +79,7 @@ def get_history(sender: str, limit: int = MAX_HISTORY_MESSAGES) -> list[types.Co
         .limit(limit)
         .execute()
     )
-    rows = list(reversed(res.data))
-
-    return [
-        types.Content(
-            role=row["role"], parts=[types.Part.from_text(text=row["content"])]
-        )
-        for row in rows
-    ]
+    return list(reversed(res.data))
 
 
 def clear_history(sender: str) -> None:
