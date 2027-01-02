@@ -1,32 +1,48 @@
-import logging
 import requests
-from datetime import datetime, timezone, timedelta
+import logging
+from datetime import datetime, timedelta, timezone
+
 from app.config import GOOGLE_SHEET_WEBHOOK_URL
 
 logger = logging.getLogger(__name__)
-
-
-def _append_row(tab_name: str, row: list) -> None:
-    if not GOOGLE_SHEET_WEBHOOK_URL:
-        return
-    try:
-        requests.post(
-            GOOGLE_SHEET_WEBHOOK_URL,
-            json={"tab": tab_name, "row": row},
-            timeout=10,
-        )
-    except Exception as e:
-        logger.error("Google Sheets sync failed (%s): %s", tab_name, e)
-
 
 SL_TZ = timezone(timedelta(hours=5, minutes=30))
 
 
 def _now() -> str:
+    """Return current Sri Lanka time as a formatted string."""
+
     return datetime.now(SL_TZ).strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _append_row(tab_name: str, row: list) -> None:
+    """Send a row to the configured Google Sheets webhook."""
+
+    if not GOOGLE_SHEET_WEBHOOK_URL:
+        return
+
+    try:
+        response = requests.post(
+            GOOGLE_SHEET_WEBHOOK_URL,
+            json={"tab": tab_name, "row": row},
+            timeout=10,
+        )
+
+        if not response.ok:
+            logger.error(
+                "Google Sheets sync failed (%s): %s | %s",
+                tab_name,
+                response.status_code,
+                response.text,
+            )
+
+    except requests.RequestException:
+        logger.exception("Google Sheets request error (%s)", tab_name)
+
+
 def append_booking_to_sheet(sender: str, data: dict) -> None:
+    """Append a school transport booking row to the Bookings tab."""
+
     _append_row(
         "Bookings",
         [
@@ -43,6 +59,8 @@ def append_booking_to_sheet(sender: str, data: dict) -> None:
 
 
 def append_trip_to_sheet(sender: str, data: dict) -> None:
+    """Append a trip/hire booking row to the Trips tab."""
+
     _append_row(
         "Trips",
         [
@@ -60,6 +78,8 @@ def append_trip_to_sheet(sender: str, data: dict) -> None:
 
 
 def append_driver_to_sheet(sender: str, data: dict) -> None:
+    """Append a driver registration row to the Drivers tab."""
+
     _append_row(
         "Drivers",
         [

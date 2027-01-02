@@ -1,15 +1,16 @@
-from google.genai import types
+import logging
 from supabase import create_client, Client
+
 from app.config import SUPABASE_URL, SUPABASE_SECRET_KEY, MAX_HISTORY_MESSAGES
+
+logger = logging.getLogger(__name__)
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
 
 
-def init_db():
-    pass
+def save_booking(sender: str, data: dict) -> None:
+    """Save a school transport booking to Supabase."""
 
-
-def save_booking(sender: str, data: dict):
     supabase.table("bookings").insert(
         {
             "sender": sender,
@@ -23,6 +24,8 @@ def save_booking(sender: str, data: dict):
 
 
 def save_trip_booking(whatsapp_number: str, data: dict) -> None:
+    """Save a trip/hire booking to Supabase."""
+
     supabase.table("trip_bookings").insert(
         {
             "whatsapp_number": whatsapp_number,
@@ -36,7 +39,9 @@ def save_trip_booking(whatsapp_number: str, data: dict) -> None:
     ).execute()
 
 
-def save_driver_registration(sender: str, data: dict):
+def save_driver_registration(sender: str, data: dict) -> None:
+    """Save a driver registration record to Supabase."""
+
     supabase.table("driver_registrations").insert(
         {
             "sender": sender,
@@ -51,7 +56,9 @@ def save_driver_registration(sender: str, data: dict):
     ).execute()
 
 
-def save_message(sender: str, role: str, content: str):
+def save_message(sender: str, role: str, content: str) -> None:
+    """Store a single chat message in conversation history."""
+
     supabase.table("messages").insert(
         {
             "sender": sender,
@@ -61,7 +68,9 @@ def save_message(sender: str, role: str, content: str):
     ).execute()
 
 
-def get_history(sender: str, limit: int = MAX_HISTORY_MESSAGES) -> list[types.Content]:
+def get_history(sender: str, limit: int = MAX_HISTORY_MESSAGES) -> list[dict]:
+    """Fetch recent chat history rows from Supabase."""
+
     res = (
         supabase.table("messages")
         .select("role, content")
@@ -70,14 +79,10 @@ def get_history(sender: str, limit: int = MAX_HISTORY_MESSAGES) -> list[types.Co
         .limit(limit)
         .execute()
     )
-    rows = list(reversed(res.data))
-    return [
-        types.Content(
-            role=row["role"], parts=[types.Part.from_text(text=row["content"])]
-        )
-        for row in rows
-    ]
+    return list(reversed(res.data))
 
 
-def clear_history(sender: str):
+def clear_history(sender: str) -> None:
+    """Delete all stored chat history for a user."""
+
     supabase.table("messages").delete().eq("sender", sender).execute()
