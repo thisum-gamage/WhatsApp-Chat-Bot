@@ -37,14 +37,27 @@ Deployed on a **Microsoft Azure Ubuntu VM**, with **Caddy** handling reverse pro
 │   │   │   ├── update-readme.yml
 │   ├── app/
 │   │   ├── __init__.py
-│   │   ├── ai_service.py
 │   │   ├── config.py
-│   │   ├── database.py
-│   │   ├── forms.json
 │   │   ├── main.py
-│   │   ├── messages.json
-│   │   ├── sheets.py
-│   │   ├── whatsapp.py
+│   │   ├── api/
+│   │   │   ├── __init__.py
+│   │   │   ├── webhook.py
+│   │   ├── data/
+│   │   │   ├── forms.json
+│   │   │   ├── messages.json
+│   │   ├── integrations/
+│   │   │   ├── __init__.py
+│   │   │   ├── google_sheets.py
+│   │   │   ├── supabase.py
+│   │   │   ├── whatsapp.py
+│   │   │   ├── whatsapp_payloads.py
+│   │   ├── services/
+│   │   │   ├── __init__.py
+│   │   │   ├── ai_service.py
+│   │   │   ├── form_service.py
+│   │   │   ├── message_handler.py
+│   │   │   ├── state.py
+│   │   │   ├── validators.py
 │   ├── scripts/
 │   │   ├── send_test.py
 ```
