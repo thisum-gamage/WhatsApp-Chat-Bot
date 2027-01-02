@@ -37,7 +37,7 @@ def get_ai_reply(sender: str, user_message: str) -> str:
 
         if not reply_text:
             logger.warning("Gemini returned an empty response")
-            
+
             return "Sorry, I couldn't generate a response. Please try again. 😊"
 
         save_message(sender, "model", reply_text)
