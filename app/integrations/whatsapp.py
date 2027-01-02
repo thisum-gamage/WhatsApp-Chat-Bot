@@ -4,6 +4,11 @@ import logging
 import requests
 
 from app.config import META_APP_SECRET, PHONE_NUMBER_ID, WHATSAPP_TOKEN
+from app.integrations.whatsapp_payloads import (
+    build_buttons_payload,
+    build_list_payload,
+    build_text_payload,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,38 +63,14 @@ def _send_payload(payload: dict, label: str = "Message") -> None:
 
 
 def send_whatsapp_message(to_number: str, message_text: str) -> None:
-    """Send a plain text WhatsApp message."""
-
-    payload = {
-        "messaging_product": "whatsapp",
-        "to": to_number,
-        "type": "text",
-        "text": {"body": message_text},
-    }
-    _send_payload(payload, label="Reply")
+    _send_payload(build_text_payload(to_number, message_text), label="Reply")
 
 
 def send_whatsapp_custom_buttons(
     to: str, body_text: str, buttons: list[tuple[str, str]]
 ) -> None:
-    """Send interactive reply buttons (max 3 buttons, title max 20 chars)."""
 
-    payload = {
-        "messaging_product": "whatsapp",
-        "to": to,
-        "type": "interactive",
-        "interactive": {
-            "type": "button",
-            "body": {"text": body_text},
-            "action": {
-                "buttons": [
-                    {"type": "reply", "reply": {"id": btn_id, "title": btn_title[:20]}}
-                    for btn_id, btn_title in buttons[:3]
-                ]
-            },
-        },
-    }
-    _send_payload(payload, label="Custom Button")
+    _send_payload(build_buttons_payload(to, body_text, buttons), label="Custom Button")
 
 
 def send_whatsapp_list(
@@ -99,27 +80,8 @@ def send_whatsapp_list(
     section_title: str,
     rows: list[tuple[str, str]],
 ) -> None:
-    """Send an interactive list menu (max 10 rows, title max 24 chars)."""
 
-    payload = {
-        "messaging_product": "whatsapp",
-        "to": to,
-        "type": "interactive",
-        "interactive": {
-            "type": "list",
-            "body": {"text": body_text},
-            "action": {
-                "button": button_text[:20],
-                "sections": [
-                    {
-                        "title": section_title[:24],
-                        "rows": [
-                            {"id": row_id, "title": row_title[:24]}
-                            for row_id, row_title in rows[:10]
-                        ],
-                    }
-                ],
-            },
-        },
-    }
-    _send_payload(payload, label="List")
+    _send_payload(
+        build_list_payload(to, body_text, button_text, section_title, rows),
+        label="List",
+    )
