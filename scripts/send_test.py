@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+TEST_PHONE_NUMBER = os.getenv("TEST_PHONE_NUMBER")
 WHATSAPP_TOKEN = os.getenv("WHATSAPP_TOKEN")
 PHONE_NUMBER_ID = os.getenv("PHONE_NUMBER_ID")
 
@@ -16,7 +17,7 @@ headers = {
 
 payload = {
     "messaging_product": "whatsapp",
-    "to": "94705337630",
+    "to": TEST_PHONE_NUMBER,
     "type": "text",
     "text": {"body": "Hello Thisum"},
 }
